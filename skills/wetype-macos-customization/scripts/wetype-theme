@@ -25,6 +25,7 @@ Usage:
   wetype-theme doctor
   wetype-theme plan THEME
   wetype-theme build THEME
+  wetype-theme cache-all
   wetype-theme apply THEME
   wetype-theme status
 
@@ -183,8 +184,71 @@ validate_theme() {
         || fail "unknown theme: $1"
 }
 
+fingerprint_paths() {
+    local material="" path digest
+    for path in "$@"; do
+        [[ -f "$path" ]] || fail "missing fingerprint input: $path"
+        digest=$(/usr/bin/shasum -a 256 "$path" | /usr/bin/awk '{print $1}')
+        material="${material}${digest}"
+    done
+    printf '%s' "$material" \
+        | /usr/bin/shasum -a 256 \
+        | /usr/bin/awk '{print $1}'
+}
+
+profile_fingerprint() {
+    local profile_files=() path
+    while IFS= read -r path; do
+        profile_files+=("$path")
+    done < <(/usr/bin/find "$script_dir" -type f \( \
+        -name 'build_wetype_*.sh' -o \
+        -name 'sign_wetype_*.sh' -o \
+        -name 'verify_wetype_*.sh' -o \
+        -name 'verify_official_wetype.sh' -o \
+        -name 'patch_wetype_*' -o \
+        -name 'verify_connect_icon.m' -o \
+        -name 'theme_query.pl' -o \
+        -name 'WetypeTheme.pm' -o \
+        -name 'wetype_3_profile.sh' -o \
+        -name 'create_entitlements.sh' \
+    \) -print | /usr/bin/sort)
+    profile_files+=("$script_dir/../references/theme-palettes.js")
+    fingerprint_paths "${profile_files[@]}"
+}
+
+verify_signed_candidate() {
+    local bundle="$1" build="$2" theme="$3" verifier="$4"
+    local expected_identity="$5" expected_team="$6"
+    local short_version actual_build actual_theme theme_version signature_details
+    [[ -d "$bundle" ]] || return 1
+    short_version=$(/usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$bundle/Contents/Info.plist") || return 1
+    actual_build=$(/usr/bin/plutil -extract CFBundleVersion raw -o - "$bundle/Contents/Info.plist") || return 1
+    actual_theme=$(/usr/bin/plutil -extract KairongTheme raw -o - "$bundle/Contents/Info.plist") || return 1
+    theme_version=$(/usr/bin/plutil -extract KairongThemeVersion raw -o - "$bundle/Contents/Info.plist") || return 1
+    [[ "$actual_build" == "$build" && "$actual_theme" == "$theme" && "$theme_version" == "1" ]] || return 1
+
+    if [[ "$build" == "657" ]]; then
+        /bin/bash "$verifier" "$bundle" >/dev/null 2>&1 || {
+            echo "657 theme profile verification failed" >&2
+            return 1
+        }
+    else
+        /bin/bash "$verifier" "$build" "$bundle" >/dev/null 2>&1 || {
+            echo "$build theme profile verification failed" >&2
+            return 1
+        }
+    fi
+    /usr/bin/codesign --verify --deep --strict "$bundle" >/dev/null || return 1
+    signature_details=$(/usr/bin/codesign -d --verbose=4 "$bundle" 2>&1) || return 1
+    /usr/bin/grep -Fq "Authority=$expected_identity" <<<"$signature_details" || return 1
+    /usr/bin/grep -Fq "TeamIdentifier=$expected_team" <<<"$signature_details" || return 1
+    [[ -n "$short_version" ]]
+}
+
 prepare_candidate() {
-    local theme="$1" short_version build artifact_root job_dir builder signer verifier
+    local theme="$1" short_version build job_dir builder signer verifier
+    local main_executable app_framework assets connect_icon source_fingerprint code_fingerprint
+    local cache_root build_bundle
     validate_theme "$theme"
     load_config
     /bin/bash "$script_dir/verify_official_wetype.sh" "$official_bundle"
@@ -197,40 +261,68 @@ prepare_candidate() {
 
     short_version=$(/usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$official_bundle/Contents/Info.plist")
     build=$(/usr/bin/plutil -extract CFBundleVersion raw -o - "$official_bundle/Contents/Info.plist")
-    artifact_root="$work_dir/cli-artifacts"
-    /bin/mkdir -p "$artifact_root"
-    job_dir=$(/usr/bin/mktemp -d "$artifact_root/$build-$theme.XXXXXX")
-    candidate_bundle="$job_dir/WeType.app"
 
     case "$build" in
         657)
             builder="$script_dir/build_wetype_657.sh"
             signer="$script_dir/sign_wetype_657.sh"
             verifier="$script_dir/verify_wetype_657.sh"
-            /bin/bash "$builder" "$official_bundle" "$candidate_bundle" "$theme"
-            /bin/bash "$signer" "$candidate_bundle" "$identity" "$entitlements_dir"
-            /bin/bash "$verifier" "$candidate_bundle"
             ;;
         684)
             builder="$script_dir/build_wetype_684.sh"
             signer="$script_dir/sign_wetype_684.sh"
             verifier="$script_dir/verify_wetype_684.sh"
-            /bin/bash "$builder" "$official_bundle" "$candidate_bundle" "$theme"
-            /bin/bash "$signer" "$candidate_bundle" "$identity" "$entitlements_dir"
-            /bin/bash "$verifier" "$candidate_bundle"
             ;;
         689)
             builder="$script_dir/build_wetype_3.sh"
             signer="$script_dir/sign_wetype_3.sh"
             verifier="$script_dir/verify_wetype_3.sh"
-            /bin/bash "$builder" 689 "$official_bundle" "$candidate_bundle" "$theme"
-            /bin/bash "$signer" 689 "$candidate_bundle" "$identity" "$entitlements_dir"
-            /bin/bash "$verifier" 689 "$candidate_bundle"
             ;;
         *)
             fail "no build pipeline for WeType $short_version ($build)"
             ;;
     esac
+
+    main_executable="$official_bundle/Contents/MacOS/WeType"
+    app_framework="$official_bundle/Contents/MacOS/WeTypeSettings.app/Contents/Frameworks/App.framework/Versions/A/App"
+    assets="$official_bundle/Contents/Resources/Assets.car"
+    connect_icon="$official_bundle/Contents/MacOS/WeTypeSettings.app/Contents/Frameworks/App.framework/Versions/A/Resources/flutter_assets/assets/modules/setting/icons/icon_button_connect.png"
+    source_fingerprint=$(fingerprint_paths "$main_executable" "$app_framework" "$assets" "$connect_icon")
+    code_fingerprint=$(profile_fingerprint)
+    cache_root="$work_dir/cli-cache/$build/$source_fingerprint-$code_fingerprint/$team_id/$identity/$theme"
+    candidate_bundle="$cache_root/WeType.app"
+
+    if [[ -d "$candidate_bundle" ]]; then
+        verify_signed_candidate "$candidate_bundle" "$build" "$theme" \
+            "$verifier" "$identity_name" "$team_id" \
+            || fail "cached $theme candidate failed verification: $candidate_bundle"
+        echo "Reusing verified signed cache for $theme ($build)."
+        return 0
+    fi
+    [[ ! -e "$candidate_bundle" && ! -L "$candidate_bundle" ]] \
+        || fail "cache path exists but is not a WeType bundle: $candidate_bundle"
+
+    /bin/mkdir -p "$cache_root" "$work_dir/cli-builds"
+    job_dir=$(/usr/bin/mktemp -d "$work_dir/cli-builds/$build-$theme.XXXXXX")
+    build_bundle="$job_dir/WeType.app"
+    case "$build" in
+        657|684)
+            /bin/bash "$builder" "$official_bundle" "$build_bundle" "$theme"
+            /bin/bash "$signer" "$build_bundle" "$identity" "$entitlements_dir"
+            ;;
+        689)
+            /bin/bash "$builder" 689 "$official_bundle" "$build_bundle" "$theme"
+            /bin/bash "$signer" 689 "$build_bundle" "$identity" "$entitlements_dir"
+            ;;
+    esac
+    verify_signed_candidate "$build_bundle" "$build" "$theme" \
+        "$verifier" "$identity_name" "$team_id" \
+        || fail "new $theme candidate failed verification: $build_bundle"
+    [[ ! -e "$candidate_bundle" && ! -L "$candidate_bundle" ]] \
+        || fail "cache destination appeared during build: $candidate_bundle"
+    /bin/mv "$build_bundle" "$candidate_bundle"
+    /bin/rmdir "$job_dir"
+    echo "Created verified signed cache for $theme ($build)."
 }
 
 cmd="${1:-help}"
@@ -267,7 +359,7 @@ case "$cmd" in
         validate_theme "$@"
         load_config
         /bin/bash "$script_dir/verify_official_wetype.sh" "$official_bundle"
-        echo "Would build and sign theme=$1 from: $official_bundle"
+        echo "Would reuse a verified cache for theme=$1, or build and sign it from: $official_bundle"
         echo "Would install to: $installed_bundle"
         echo "Would back up the installed app under: $backup_dir"
         echo "Post-install TIS and shortcut checks will run automatically."
@@ -275,7 +367,14 @@ case "$cmd" in
     build)
         validate_theme "$@"
         prepare_candidate "$1"
-        echo "Signed candidate ready: $candidate_bundle"
+        echo "Verified signed candidate ready: $candidate_bundle"
+        ;;
+    cache-all)
+        [[ $# -eq 0 ]] || fail "cache-all does not take arguments"
+        for theme in macBlue rosePink wechatGreen; do
+            prepare_candidate "$theme"
+            echo "Cached candidate: $candidate_bundle"
+        done
         ;;
     apply)
         validate_theme "$@"

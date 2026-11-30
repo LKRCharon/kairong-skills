@@ -36,16 +36,21 @@ private key or password is copied.
 wetype-theme list
 wetype-theme plan macBlue
 wetype-theme build macBlue
+wetype-theme cache-all
 wetype-theme apply macBlue
 wetype-theme status
 wetype-theme doctor
 ```
 
-`build` creates and verifies a signed candidate without installing it.
-`apply` creates a fresh candidate from the untouched configured source, signs
-and verifies it, makes a dated backup during installation, and runs the
-post-color checker. `sudo` prompts in the terminal; never pass the password as
-an argument. A routine color change does not open TextEdit.
+`build` creates and verifies a signed candidate without installing it, then
+caches it. `cache-all` prepares all three themes. The cache key includes hashes
+of the official source files, the patch/build/sign/verify profile, the theme,
+and the signing identity. A changed WeType source or patch profile produces a
+new cache entry. `apply` revalidates and reuses a matching candidate, installs
+it with a dated backup, and runs the post-color checker. `sudo` prompts in the
+terminal; never pass the password as an argument. A routine color change does
+not open TextEdit. Each cached theme occupies one signed app bundle under
+`WORK_DIR/cli-cache`; `cache-all` prepares all three and uses more disk space.
 
 After installation, if the shortcuts are correct and the only issue is that
 the unique enabled WeType Pinyin TIS row is unselected, the installer tries

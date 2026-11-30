@@ -15,6 +15,7 @@ The format follows a lightweight Keep a Changelog style. Repository tags should 
 
 ### Changed
 
+- Upgraded `wetype-macos-customization` to v0.3.8 with source/profile-bound signed theme caching and theme-aware 657 verification.
 - Upgraded `wetype-macos-customization` to v0.3.7 with a local CLI for verified-source setup, one-command theme build/sign/install, and post-install TIS recovery and checks.
 - Upgraded `wetype-macos-customization` to v0.3.6 with an install-and-check wrapper for signature, shortcut-binding, and TIS selected-state verification after every color change. Routine color changes no longer require a TextEdit typing test.
 - Upgraded `wetype-macos-customization` to v0.3.5 with explicit selected-preview colors and corrected Flutter palette targets for the blue and rose-pink themes.

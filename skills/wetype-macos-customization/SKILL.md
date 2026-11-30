@@ -1,8 +1,8 @@
 ---
 name: wetype-macos-customization
-description: Customize and troubleshoot WeType on macOS, including a local CLI for selectable macBlue, rosePink, and wechatGreen themes on builds 657, 684, and 689, guarded patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
+description: Customize and troubleshoot WeType on macOS, including a cached local CLI for selectable macBlue, rosePink, and wechatGreen themes on builds 657, 684, and 689, guarded patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
 metadata:
-  version: "0.3.7"
+  version: "0.3.8"
 ---
 
 # WeType macOS customization
@@ -19,8 +19,8 @@ the skill version and its bundled patch profiles:
 
 | Skill version | WeType version | Support level |
 | --- | --- | --- |
-| v0.3.7 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Local CLI builds, signs, installs, and checks selectable themes; per-surface palette preview. |
-| v0.3.7 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
+| v0.3.8 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Local CLI caches verified signed themes by source, patch profile, and signing identity; per-surface palette preview and post-color input-source checks. |
+| v0.3.8 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
 
 A later WeType build may retain enough of the same layout for this workflow to
 apply, but native offsets, Flutter AOT instructions, asset records, signing
@@ -62,6 +62,8 @@ Load the references that match the task:
   palettes and their separate surface gradients.
 - `references/cli.md`: one-time CLI setup, direct theme commands, and recovery
   behavior.
+- `references/runtime-theme.md`: findings on built-in runtime color controls
+  and the limits of changing a running WeType process.
 - `Contribution.md`: required color extraction, profile, patch, and validation
   steps for a new theme.
 
@@ -89,10 +91,12 @@ After configuration, a theme change is one command:
 wetype-theme apply macBlue
 ```
 
-The command builds from the verified official source, signs and verifies the
-candidate, requests administrator authentication for installation, then checks
-the installed signature, shortcut bindings, and TIS state. It does not open
-TextEdit. Read `references/cli.md` for options and behavior.
+The command reuses a verified signed cache when available. On a cache miss, it
+builds from the verified official source, signs and verifies the candidate,
+then stores it for later switches. Installation requests administrator
+authentication and checks the installed signature, shortcut bindings, and TIS
+state. It does not open TextEdit. Read `references/cli.md` for options and
+behavior.
 
 ### 1. Prepare and identify the package
 
