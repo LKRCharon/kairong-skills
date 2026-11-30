@@ -1,16 +1,36 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
+#include <ctype.h>
+#include <string.h>
 
 static void fail(NSString *message) {
     fprintf(stderr, "%s\n", message.UTF8String);
     exit(1);
 }
 
+static BOOL parseHexColor(const char *value, int *red, int *green, int *blue) {
+    if (!value || strlen(value) != 7 || value[0] != '#') return NO;
+    for (int index = 1; index < 7; index++) {
+        if (!isxdigit((unsigned char)value[index])) return NO;
+    }
+    unsigned int rgb = 0;
+    if (sscanf(value + 1, "%06x", &rgb) != 1) return NO;
+    *red = (rgb >> 16) & 0xff;
+    *green = (rgb >> 8) & 0xff;
+    *blue = rgb & 0xff;
+    return YES;
+}
+
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
-        if (argc != 2) {
-            fprintf(stderr, "usage: patch_wetype_657_connect_icon ICON_PNG\n");
+        if (argc != 3) {
+            fprintf(stderr, "usage: patch_wetype_657_connect_icon ICON_PNG #RRGGBB\n");
+            return 2;
+        }
+        int targetR = 0, targetG = 0, targetB = 0;
+        if (!parseHexColor(argv[2], &targetR, &targetG, &targetB)) {
+            fprintf(stderr, "invalid target color: %s\n", argv[2]);
             return 2;
         }
 
@@ -48,9 +68,6 @@ int main(int argc, const char *argv[]) {
 
         CGContextDrawImage(context, CGRectMake(0, 0, width, height), image);
 
-        const int targetR = 217;
-        const int targetG = 45;
-        const int targetB = 112;
         int nonTransparent = 0;
         int opaque = 0;
         int unexpectedOpaque = 0;
@@ -118,7 +135,8 @@ int main(int argc, const char *argv[]) {
         CFRelease(source);
         free(pixels);
 
-        puts("patched connect icon: green -> #D92D70; preserved alpha samples");
+        printf("patched connect icon: green -> #%02X%02X%02X; preserved alpha samples\n",
+            targetR, targetG, targetB);
         return 0;
     }
 }

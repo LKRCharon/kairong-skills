@@ -8,12 +8,14 @@ The format follows a lightweight Keep a Changelog style. Repository tags should 
 
 ### Added
 
+- Added an offline WeType theme picker and a contribution guide that keeps the Appearance preview's selected candidate background on the theme's main candidate color.
 - Added `wetype-macos-customization`, a stable macOS skill for patching, signing, verifying, installing, and rolling back a user-owned WeType bundle with versioned compatibility profiles.
 - Added an Apple Blue profile for WeType 3.0.1 build 684, with version-guarded native, Flutter AOT, `Assets.car`, SVG, and connect-icon patchers. The build, signature, installation, input-source checks, and blue rendering were confirmed on one Mac.
 - Added a `System and App Customization` group to the skill atlas for system-level tracks whose deliverable is a working local build rather than a visual artifact.
 
 ### Changed
 
+- Upgraded `wetype-macos-customization` to v0.3.5 with explicit selected-preview colors and corrected Flutter palette targets for the blue and rose-pink themes.
 - Upgraded `wetype-macos-customization` to v0.3.4 with a rose-pink profile for WeType 3.0.2 build 689. The 3.x build, signing, and verification scripts take the exact expected build.
 - Upgraded `wetype-macos-customization` to v0.3.3 and switched the default theme to rose pink for builds 657 and 684, covering candidate selection, voice, settings previews, and icons.
 - Upgraded `wetype-macos-customization` to v0.3.2 with a recovery path for Control-Space failures while WeType remains listed: inspect shortcut bindings and TIS state, remove/re-add the single WeType source, select it through TIS, then check both switch directions. The recovery was exercised on the installed 684 bundle; physical-keyboard confirmation remains with the user.

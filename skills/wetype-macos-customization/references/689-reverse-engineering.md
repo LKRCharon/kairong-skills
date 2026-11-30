@@ -37,6 +37,10 @@ on x86_64, preserving the jump target for the color initializer.
 The 689 patcher maps the points in the 684 AOT table to verified offsets using
 these deltas. Each patch still checks its expected source bytes.
 
+Theme selected-background palette bytes are derived from
+`appearanceSelectedBackground` and `appearanceSelectedBackgroundDark` in
+`theme-palettes.js`; 689 uses the 684 profile offsets plus the deltas below.
+
 | Slice | 684 offsets in the patch table | Delta for 689 |
 | --- | --- | --- |
 | ARM64 | `0x20c684–0x27b51c` | `-0x1080` |

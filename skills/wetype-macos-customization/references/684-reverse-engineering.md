@@ -92,12 +92,14 @@ The source/target byte patterns are guarded at each offset in both thin slices.
 
 | Record | arm64 offset | x86_64 offset | Source bytes | Target bytes |
 | --- | ---: | ---: | --- | --- |
-| root | `0x4eb60b` | `0x525af8` | `11110fb9c0` | `705a64bec0` |
-| variant 1 | `0x4eb610` | `0x525afd` | `6f5002b8` | `705a64be` |
-| variant 2 | `0x4eb61f` | `0x525b0c` | `766202b8` | `75617fbf` |
-| variant 3 | `0x4eb538` | `0x525a25` | `0e2903b8` | `705a64be` |
-| variant 4 | `0x4eb582` | `0x525a6f` | `66585ab8` | `705a64be` |
-| variant 5 | `0x4eb624` | `0x525b11` | `706f23bf` | `75617fbf` |
+| root | `0x4eb60b` | `0x525af8` | `11110fb9c0` | `702dd9ffc0` |
+| variant 1 | `0x4eb610` | `0x525afd` | `6f5002b8` | `702dd9ff` |
+| variant 2 | `0x4eb61f` | `0x525b0c` | `766202b8` | `561db7ff` |
+| variant 3 | `0x4eb538` | `0x525a25` | `0e2903b8` | `702dd9ff` |
+| variant 4 | `0x4eb582` | `0x525a6f` | `66585ab8` | `702dd9ff` |
+| variant 5 | `0x4eb624` | `0x525b11` | `706f23bf` | `561db7ff` |
+
+For rosePink, the base entries use the candidate main color `#D92D70`; the deep entries use `#B71D56`. macBlue uses the byte-equivalent Apple Blue values `ff7a00ff` and `d55100ff`, with the same offsets. The appearance preview selected candidate uses the base color.
 
 ### Instruction groups
 

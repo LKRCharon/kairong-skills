@@ -215,7 +215,7 @@ If TIS is clean and the bundle is correctly signed, the remaining likely
 boundary is the host's trust/permission policy. Full compatibility would
 require the original Tencent Developer ID identity.
 
-### Settings is pink but candidates or voice are green
+### Settings colors differ from candidates or voice
 
 These are separate layers:
 
@@ -231,13 +231,14 @@ Flutter when the green view is native.
 Restore the separate gradient stops:
 
 ```text
-ExampleBox: #FFA9CA -> #F46D9C -> #D92D70 -> #B71D56
-Buttons:    #F46D9C -> #A91650
-Voice:      #FF6D9C -> #A91650
+RosePink ExampleBox: #FFA9CA -> #F46D9C -> #D92D70 -> #B71D56
+RosePink buttons:    #F46D9C -> #A91650
+RosePink voice:      #FF6D9C -> #A91650
 ```
 
-Check the rendered hierarchy after signing and installation. If a surface looks wrong, identify its owning layer before
-changing another AOT group.
+Use the chosen profile in `theme-palettes.js` for other color families. Check
+the rendered hierarchy after signing and installation. If a surface looks
+wrong, identify its owning layer before changing another AOT group.
 
 ### The builder reports unexpected bytes
 

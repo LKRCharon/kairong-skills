@@ -1,8 +1,8 @@
 ---
 name: wetype-macos-customization
-description: Customize and troubleshoot WeType on macOS, including the default rose-pink theme for WeType builds 657, 684, and 689, version identification, guarded arm64/x86_64 resource patches, Apple Development signing, installation, input-source recovery, and rollback.
+description: Customize and troubleshoot WeType on macOS, including selectable macBlue, rosePink, and wechatGreen themes for builds 657, 684, and 689, version identification, guarded arm64/x86_64 patches, signing, installation, input-source recovery, and rollback.
 metadata:
-  version: "0.3.4"
+  version: "0.3.5"
 ---
 
 # WeType macOS customization
@@ -19,8 +19,8 @@ the skill version and its bundled patch profiles:
 
 | Skill version | WeType version | Support level |
 | --- | --- | --- |
-| v0.3.4 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Rose-pink native, Flutter AOT, named-color, and SVG patches checked against official files for both architectures. Run the signed-bundle verifier and test rendering after installation. |
-| v0.3.4 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
+| v0.3.5 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Selectable macBlue, rosePink, and wechatGreen profiles; per-surface palette preview and guarded patches. |
+| v0.3.5 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
 
 A later WeType build may retain enough of the same layout for this workflow to
 apply, but native offsets, Flutter AOT instructions, asset records, signing
@@ -58,6 +58,14 @@ Load the references that match the task:
   failures, cross-app failures, and rollback.
 - `references/deep-customization.md`: how to add a customization or adapt a
   later build while keeping patches guarded and reproducible.
+- `references/theme-picker.html`: offline visual comparison of the three
+  palettes and their separate surface gradients.
+- `Contribution.md`: required color extraction, profile, patch, and validation
+  steps for a new theme.
+
+For the Appearance settings preview, use the theme's
+`appearanceSelectedBackground` as the selected candidate fill. Keep it tied to
+`nativeCandidate`; do not substitute the first, lightest gradient stop.
 
 ## Canonical workflow
 
@@ -100,8 +108,9 @@ matching `*_657` scripts instead.
 
 ### 2. Build from the official copy
 
-The builder applies the rose-pink palette to a fresh copy of the official
-WeType bundle. It checks for the expected source bytes before patching:
+The builder applies a selected palette (`macBlue`, `rosePink`, or
+`wechatGreen`; default `rosePink`) to a fresh copy of the official WeType
+bundle. It checks for the expected source bytes before patching:
 
 ```bash
 /bin/bash scripts/build_wetype_3.sh "$BUILD" "$OFFICIAL" "$CUSTOM"
@@ -251,7 +260,7 @@ For any new surface:
    host before claiming end-to-end support.
 8. Add the finding to the reference before sharing the skill.
 
-The default rose-pink palette keeps separate gradient stops for each surface:
+The rosePink profile keeps separate gradient stops for each surface:
 
 ```text
 ExampleBox:       #FFA9CA -> #F46D9C -> #D92D70 -> #B71D56
@@ -266,8 +275,8 @@ may be immediates or ASCII. For native voice and `Assets.car`, colors are
 normalized `channel / 255` IEEE-754 little-endian doubles. Do not convert a
 fat-file virtual address directly into a file offset.
 
-The original blue profile was built, signed, installed, and checked visually
-on build 684. Follow the layered tests above to verify the pink theme in
+The original macBlue profile was built, signed, installed, and checked visually
+on build 684. Follow the layered tests above to verify the selected theme in
 your host applications.
 
 ## Bug triage
@@ -283,20 +292,20 @@ Use `references/installation-and-troubleshooting.md` and follow this split:
 - Signature fails: inspect the first failing nested path, check the identity has
   a private key, restore entitlements, and sign inside out. Never add `--deep`
   to the signing operation as a shortcut.
-- Settings is pink but candidates are green: candidate rendering is native or
-  `Assets.car`; patching Flutter alone cannot fix it.
+- Settings preview and candidate colors differ: candidate rendering is native
+  or `Assets.car`; patching Flutter alone cannot fix it.
 - Control-Space fails in every app and WeType is missing from the input menu:
   compare the actual menu with System Settings and TIS. Follow the input-source
   recovery section in `references/installation-and-troubleshooting.md`; a
   running process and `enabled=true` alone do not establish working switching.
-- Candidate is pink in TextEdit but another app cannot type: first inspect TIS
+- Candidate colors appear in TextEdit but another app cannot type: first inspect TIS
   duplicates, the process paths reported by `diagnose_tis.sh`, LaunchServices
   paths, and host trust. Do not delete dictionaries or caches first.
 - WeType is absent from `pgrep`: it may be lazy-started. Absence alone is not
   evidence of a stale process.
-- Voice remains green: the native `VoiceRippleView` constants were missed;
-  App.framework changes do not reach that view.
-- A gradient becomes a flat pale pink block: several stops were flattened;
+- Voice color differs from the selected profile: the native `VoiceRippleView`
+  constants were missed; App.framework changes do not reach that view.
+- A gradient becomes a flat block: several stops were flattened;
   restore the four-stop or two-stop hierarchy above.
 - A post-reboot failure appears: verify TIS registration, enabled/selected
   input sources, installed version, and signature before changing data.
