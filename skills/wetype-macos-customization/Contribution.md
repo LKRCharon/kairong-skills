@@ -44,10 +44,11 @@
 3. 补丁必须拒绝意外原始字节，并允许对目标文件重复运行而不再改变结果。
 4. 更新对应 `patch_wetype_*`、构建脚本、验证脚本和 `*-reverse-engineering.md`。
 5. 新主题使用独立配置驱动颜色值，不增加无守卫的全局字符串替换。
+6. 新增 WeType 构建时，同步更新 `verify_official_wetype.sh` 的源包指纹，以及 `wetype-theme` 的构建、签名和验证脚本映射。
 
 ## 5. 验证与提交
 
-在官方包副本上构建，不触碰安装路径。分别验证 arm64 和 x86_64、资源计数、补丁幂等性、签名与版本清单。每次改色并安装后，使用 `scripts/install_wetype_and_check.sh`；它会在安装后以登录用户身份核对签名、快捷键绑定，以及唯一 WeType Pinyin TIS 行的 `enabled=true` 和 `selected=true`。若选中状态不符，先检查快捷键，再按脚本提示移除并重新添加 WeType 输入源、显式选中后重跑检查。
+在官方包副本上构建，不触碰安装路径。分别验证 arm64 和 x86_64、资源计数、补丁幂等性、签名与版本清单。每次改色并安装后，使用 `scripts/install_wetype_and_check.sh`；它会在安装后以登录用户身份核对签名、快捷键绑定，以及唯一 WeType Pinyin TIS 行的 `enabled=true` 和 `selected=true`。当快捷键正常而唯一启用行仅未选中时，安装器会先尝试 TIS 选中并复检；仍失败则按提示在系统设置中移除重加 WeType、显式选中后重跑检查。
 
 普通改色不要求打开 TextEdit。只有实际切换、输入或特定宿主兼容性出现问题时，才进入 TextEdit、Edge 或目标应用测试。
 

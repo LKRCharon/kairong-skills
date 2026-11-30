@@ -33,7 +33,9 @@ The installer should:
 7. Restart `TextInputMenuAgent` and verify the installed signature.
 
 After every color change, `install_wetype_and_check.sh` runs the required
-post-install check as the logged-in user, without `sudo`. To recheck an
+post-install check as the logged-in user, without `sudo`. If both shortcuts
+are correct and exactly one enabled WeType Pinyin row is merely unselected,
+the wrapper attempts `TISSelectInputSource` and reruns the check. To recheck an
 existing installation, run the checker directly:
 
 ```bash
@@ -62,8 +64,8 @@ in System Settings > Keyboard > Keyboard Shortcuts > Input Sources. If it
 reports `selected=false`, keep ABC and confirm the shortcut binding before
 repairing the source.
 
-When the binding is correct but the post-color check reports `selected=false`,
-keep ABC, remove and re-add the WeType source, then explicitly select it:
+If automatic TIS selection does not recover `selected=false`, keep ABC, remove
+and re-add the WeType source, then explicitly select it:
 remove the single WeType row in Input Sources > Edit, add Simplified Chinese >
 WeType again, finish the editor, and select WeType from the input menu.
 Rerun `scripts/check_after_color_change.sh`. This is the normal recovery for a

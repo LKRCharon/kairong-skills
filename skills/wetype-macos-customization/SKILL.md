@@ -1,8 +1,8 @@
 ---
 name: wetype-macos-customization
-description: Customize and troubleshoot WeType on macOS, including selectable macBlue, rosePink, and wechatGreen themes for builds 657, 684, and 689, version identification, guarded arm64/x86_64 patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
+description: Customize and troubleshoot WeType on macOS, including a local CLI for selectable macBlue, rosePink, and wechatGreen themes on builds 657, 684, and 689, guarded patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
 metadata:
-  version: "0.3.6"
+  version: "0.3.7"
 ---
 
 # WeType macOS customization
@@ -19,8 +19,8 @@ the skill version and its bundled patch profiles:
 
 | Skill version | WeType version | Support level |
 | --- | --- | --- |
-| v0.3.6 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Selectable themes; per-surface palette preview; required signature, shortcut, and TIS checks after every color change. |
-| v0.3.6 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
+| v0.3.7 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Local CLI builds, signs, installs, and checks selectable themes; per-surface palette preview. |
+| v0.3.7 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
 
 A later WeType build may retain enough of the same layout for this workflow to
 apply, but native offsets, Flutter AOT instructions, asset records, signing
@@ -60,6 +60,8 @@ Load the references that match the task:
   later build while keeping patches guarded and reproducible.
 - `references/theme-picker.html`: offline visual comparison of the three
   palettes and their separate surface gradients.
+- `references/cli.md`: one-time CLI setup, direct theme commands, and recovery
+  behavior.
 - `Contribution.md`: required color extraction, profile, patch, and validation
   steps for a new theme.
 
@@ -68,6 +70,29 @@ For the Appearance settings preview, use the theme's
 `nativeCandidate`; do not substitute the first, lightest gradient stop.
 
 ## Canonical workflow
+
+### 0. Configure the local CLI once
+
+The `wetype-theme` CLI automates the validated build, signing, installation,
+and post-color check. Verify an untouched official bundle, configure it once,
+and install the short command:
+
+```bash
+/bin/bash scripts/wetype-theme install-cli
+wetype-theme configure --official "/path/to/WeType-official.app"
+wetype-theme doctor
+```
+
+After configuration, a theme change is one command:
+
+```bash
+wetype-theme apply macBlue
+```
+
+The command builds from the verified official source, signs and verifies the
+candidate, requests administrator authentication for installation, then checks
+the installed signature, shortcut bindings, and TIS state. It does not open
+TextEdit. Read `references/cli.md` for options and behavior.
 
 ### 1. Prepare and identify the package
 
@@ -214,7 +239,11 @@ verifies a dated backup, stages and verifies the new bundle, restores
 `root:wheel`, replaces the app, and restarts input-method processes. It does
 not require a full computer reboot. Use this wrapper for every color change.
 
-The wrapper runs the required check automatically. To recheck an existing
+The wrapper runs the required check automatically. When the shortcuts are
+correct and the single enabled WeType Pinyin row is only unselected, it first
+tries selecting that TIS source and reruns the check. If that does not recover
+selection, keep ABC, remove and re-add WeType in System Settings, explicitly
+select it, then rerun the check. To recheck an existing
 installation, run it directly as the logged-in user:
 
 ```bash

@@ -1,0 +1,297 @@
+#!/bin/bash
+
+set -euo pipefail
+
+source_path="${BASH_SOURCE[0]}"
+while [[ -L "$source_path" ]]; do
+    link_target=$(/usr/bin/readlink "$source_path")
+    if [[ "$link_target" == /* ]]; then
+        source_path="$link_target"
+    else
+        source_path="$(/usr/bin/dirname "$source_path")/$link_target"
+    fi
+done
+script_dir="$(cd "$(/usr/bin/dirname "$source_path")" && pwd -P)"
+config_dir="$HOME/Library/Application Support/WeTypeCustomization"
+config_file="$config_dir/cli-config.plist"
+installed_bundle="/Library/Input Methods/WeType.app"
+
+usage() {
+    cat <<'USAGE'
+Usage:
+  wetype-theme list
+  wetype-theme install-cli
+  wetype-theme configure --official PATH [--identity SHA1] [--team-id TEAM] [--work-dir PATH]
+  wetype-theme doctor
+  wetype-theme plan THEME
+  wetype-theme build THEME
+  wetype-theme apply THEME
+  wetype-theme status
+
+Themes: macBlue, rosePink, wechatGreen
+
+Configure once with an untouched official WeType.app. Then `wetype-theme apply macBlue`
+builds, signs, installs, and runs the post-color input-source checks.
+Administrator authentication is requested by sudo in the Terminal.
+USAGE
+}
+
+fail() {
+    echo "wetype-theme: $*" >&2
+    exit 1
+}
+
+normalize_path() {
+    /usr/bin/perl -MCwd=abs_path -e 'my $p = abs_path($ARGV[0]); die "cannot resolve path\n" unless defined $p; print "$p\n"' "$1"
+}
+
+read_setting() {
+    /usr/bin/plutil -extract "$1" raw -o - "$config_file" 2>/dev/null
+}
+
+load_config() {
+    [[ -f "$config_file" ]] || fail "not configured; run: wetype-theme configure --official /path/to/WeType-official.app"
+    official_bundle=$(read_setting officialBundle) || fail "configuration has no official bundle path"
+    work_dir=$(read_setting workDir) || fail "configuration has no work directory"
+    identity=$(read_setting identity) || fail "configuration has no signing identity"
+    team_id=$(read_setting teamID) || fail "configuration has no Team ID"
+    entitlements_dir=$(read_setting entitlementsDir) || fail "configuration has no entitlements path"
+    backup_dir=$(read_setting backupDir) || fail "configuration has no backup path"
+}
+
+identity_details() {
+    local requested_identity="$1"
+    local identity_rows row identity_name subject detected_team
+    identity_rows=$(/usr/bin/security find-identity -v -p codesigning \
+        | /usr/bin/awk '/^[[:space:]]*[0-9]+\)/ { print }')
+    row=$(printf '%s\n' "$identity_rows" | /usr/bin/awk -v hash="$requested_identity" '$2 == hash { print; exit }')
+    [[ -n "$row" ]] || fail "signing identity is not currently valid: $requested_identity"
+    identity_name=$(printf '%s\n' "$row" \
+        | /usr/bin/sed -E 's/^[[:space:]]*[0-9]+\) [[:xdigit:]]{40} "(.*)"$/\1/')
+    subject=$(/usr/bin/security find-certificate -p -c "$identity_name" \
+        | /usr/bin/openssl x509 -noout -subject -nameopt RFC2253) \
+        || fail "could not read the signing certificate"
+    detected_team=$(printf '%s\n' "$subject" \
+        | /usr/bin/sed -E -n 's/.*OU=([A-Z0-9]{10}),.*/\1/p')
+    [[ "$detected_team" =~ ^[A-Z0-9]{10}$ ]] \
+        || fail "could not derive the Team ID from the signing certificate"
+    printf '%s\n%s\n' "$identity_name" "$detected_team"
+}
+
+configure() {
+    local official="" identity_arg="" team_arg="" work_arg="" arg
+    while [[ $# -gt 0 ]]; do
+        arg="$1"
+        shift
+        case "$arg" in
+            --official) [[ $# -gt 0 ]] || fail "--official requires a path"; official="$1"; shift ;;
+            --identity) [[ $# -gt 0 ]] || fail "--identity requires a SHA1"; identity_arg="$1"; shift ;;
+            --team-id) [[ $# -gt 0 ]] || fail "--team-id requires a Team ID"; team_arg="$1"; shift ;;
+            --work-dir) [[ $# -gt 0 ]] || fail "--work-dir requires a path"; work_arg="$1"; shift ;;
+            *) fail "unknown configure option: $arg" ;;
+        esac
+    done
+    [[ -n "$official" ]] || fail "configure requires --official PATH"
+    official=$(normalize_path "$official") || fail "cannot resolve official bundle path"
+    [[ -d "$official" ]] || fail "official bundle does not exist: $official"
+    /bin/bash "$script_dir/verify_official_wetype.sh" "$official"
+
+    local identity_rows identity_count row identity_name detected_team work_dir_arg entitlements_path backup_path subject build
+    identity_rows=$(/usr/bin/security find-identity -v -p codesigning \
+        | /usr/bin/awk '/^[[:space:]]*[0-9]+\)/ { print }')
+    identity_count=$(printf '%s\n' "$identity_rows" | /usr/bin/awk 'NF { count++ } END { print count + 0 }')
+    if [[ -z "$identity_arg" ]]; then
+        [[ "$identity_count" -eq 1 ]] || {
+            echo "valid signing identities:" >&2
+            /usr/bin/security find-identity -v -p codesigning >&2
+            fail "select one with --identity SHA1"
+        }
+        identity_arg=$(printf '%s\n' "$identity_rows" | /usr/bin/awk 'NR == 1 { print $2 }')
+    fi
+    [[ "$identity_arg" =~ ^[[:xdigit:]]{40}$ ]] || fail "--identity must be a SHA1 from security find-identity"
+    row=$(printf '%s\n' "$identity_rows" | /usr/bin/awk -v hash="$identity_arg" '$2 == hash { print; exit }')
+    [[ -n "$row" ]] || fail "signing identity is not currently valid: $identity_arg"
+    identity_name=$(printf '%s\n' "$row" \
+        | /usr/bin/sed -E 's/^[[:space:]]*[0-9]+\) [[:xdigit:]]{40} "(.*)"$/\1/')
+    subject=$(/usr/bin/security find-certificate -p -c "$identity_name" \
+        | /usr/bin/openssl x509 -noout -subject -nameopt RFC2253) \
+        || fail "could not read the signing certificate"
+    detected_team=$(printf '%s\n' "$subject" \
+        | /usr/bin/sed -E -n 's/.*OU=([A-Z0-9]{10}),.*/\1/p')
+    [[ "$detected_team" =~ ^[A-Z0-9]{10}$ ]] || fail "could not derive Team ID from signing certificate"
+    if [[ -n "$team_arg" && "$team_arg" != "$detected_team" ]]; then
+        fail "--team-id $team_arg does not match signing identity Team ID $detected_team"
+    fi
+
+    if [[ -n "$work_arg" ]]; then
+        /bin/mkdir -p "$work_arg"
+        work_dir_arg=$(normalize_path "$work_arg") || fail "cannot resolve work directory"
+    else
+        work_dir_arg="$config_dir/work"
+        /bin/mkdir -p "$work_dir_arg"
+        work_dir_arg=$(normalize_path "$work_dir_arg") || fail "cannot resolve work directory"
+    fi
+    entitlements_path="$work_dir_arg/signing-entitlements-$detected_team"
+    backup_path="$work_dir_arg/backups"
+    /bin/bash "$script_dir/create_entitlements.sh" "$entitlements_path" "$detected_team"
+
+    /bin/mkdir -p "$config_dir"
+    local temporary_config="$config_dir/.cli-config-$$.plist"
+    [[ ! -e "$temporary_config" ]] || fail "temporary configuration already exists: $temporary_config"
+    /usr/bin/plutil -create xml1 "$temporary_config"
+    /usr/bin/plutil -insert officialBundle -string "$official" "$temporary_config"
+    /usr/bin/plutil -insert workDir -string "$work_dir_arg" "$temporary_config"
+    /usr/bin/plutil -insert identity -string "$identity_arg" "$temporary_config"
+    /usr/bin/plutil -insert teamID -string "$detected_team" "$temporary_config"
+    /usr/bin/plutil -insert entitlementsDir -string "$entitlements_path" "$temporary_config"
+    /usr/bin/plutil -insert backupDir -string "$backup_path" "$temporary_config"
+    /bin/chmod 600 "$temporary_config"
+    /bin/mv -f "$temporary_config" "$config_file"
+    build=$(/usr/bin/plutil -extract CFBundleVersion raw -o - "$official/Contents/Info.plist")
+    echo "Configured WeType build $build from the verified official bundle."
+    echo "Signing identity: $identity_name"
+    echo "Run: wetype-theme apply macBlue"
+}
+
+install_cli() {
+    local bin_dir="$HOME/.local/bin" link_path target existing_target
+    target=$(normalize_path "$source_path") || fail "cannot resolve CLI script path"
+    /bin/mkdir -p "$bin_dir"
+    link_path="$bin_dir/wetype-theme"
+    if [[ -e "$link_path" && ! -L "$link_path" ]]; then
+        fail "refusing to overwrite existing file: $link_path"
+    fi
+    if [[ -L "$link_path" ]]; then
+        existing_target=$(/usr/bin/readlink "$link_path")
+        if [[ "$existing_target" == "$target" ]]; then
+            echo "CLI command already installed: $link_path"
+            return
+        fi
+        fail "existing wetype-theme symlink points elsewhere: $existing_target"
+    fi
+    /bin/ln -s "$target" "$link_path"
+    echo "Installed command: $link_path"
+    case ":$PATH:" in
+        *":$bin_dir:"*) echo "You can now run: wetype-theme --help" ;;
+        *) echo "Add $bin_dir to PATH, or run $link_path directly." ;;
+    esac
+}
+
+validate_theme() {
+    [[ $# -eq 1 ]] || fail "specify one theme: macBlue, rosePink, or wechatGreen"
+    /usr/bin/perl "$script_dir/theme_query.pl" "$1" appearanceSelectedBackground >/dev/null \
+        || fail "unknown theme: $1"
+}
+
+prepare_candidate() {
+    local theme="$1" short_version build artifact_root job_dir builder signer verifier
+    validate_theme "$theme"
+    load_config
+    /bin/bash "$script_dir/verify_official_wetype.sh" "$official_bundle"
+    local identity_data identity_name configured_team
+    identity_data=$(identity_details "$identity") || fail "configured signing identity is no longer valid"
+    identity_name=$(printf '%s\n' "$identity_data" | /usr/bin/sed -n '1p')
+    configured_team=$(printf '%s\n' "$identity_data" | /usr/bin/sed -n '2p')
+    [[ "$configured_team" == "$team_id" ]] || fail "configured Team ID no longer matches signing identity"
+    [[ -d "$entitlements_dir" ]] || fail "missing entitlements directory: $entitlements_dir"
+
+    short_version=$(/usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$official_bundle/Contents/Info.plist")
+    build=$(/usr/bin/plutil -extract CFBundleVersion raw -o - "$official_bundle/Contents/Info.plist")
+    artifact_root="$work_dir/cli-artifacts"
+    /bin/mkdir -p "$artifact_root"
+    job_dir=$(/usr/bin/mktemp -d "$artifact_root/$build-$theme.XXXXXX")
+    candidate_bundle="$job_dir/WeType.app"
+
+    case "$build" in
+        657)
+            builder="$script_dir/build_wetype_657.sh"
+            signer="$script_dir/sign_wetype_657.sh"
+            verifier="$script_dir/verify_wetype_657.sh"
+            /bin/bash "$builder" "$official_bundle" "$candidate_bundle" "$theme"
+            /bin/bash "$signer" "$candidate_bundle" "$identity" "$entitlements_dir"
+            /bin/bash "$verifier" "$candidate_bundle"
+            ;;
+        684)
+            builder="$script_dir/build_wetype_684.sh"
+            signer="$script_dir/sign_wetype_684.sh"
+            verifier="$script_dir/verify_wetype_684.sh"
+            /bin/bash "$builder" "$official_bundle" "$candidate_bundle" "$theme"
+            /bin/bash "$signer" "$candidate_bundle" "$identity" "$entitlements_dir"
+            /bin/bash "$verifier" "$candidate_bundle"
+            ;;
+        689)
+            builder="$script_dir/build_wetype_3.sh"
+            signer="$script_dir/sign_wetype_3.sh"
+            verifier="$script_dir/verify_wetype_3.sh"
+            /bin/bash "$builder" 689 "$official_bundle" "$candidate_bundle" "$theme"
+            /bin/bash "$signer" 689 "$candidate_bundle" "$identity" "$entitlements_dir"
+            /bin/bash "$verifier" 689 "$candidate_bundle"
+            ;;
+        *)
+            fail "no build pipeline for WeType $short_version ($build)"
+            ;;
+    esac
+}
+
+cmd="${1:-help}"
+if [[ $# -gt 0 ]]; then shift; fi
+case "$cmd" in
+    help|-h|--help)
+        usage
+        ;;
+    list)
+        printf '%s\n' macBlue rosePink wechatGreen
+        ;;
+    install-cli)
+        install_cli
+        ;;
+    configure)
+        configure "$@"
+        ;;
+    doctor)
+        load_config
+        /bin/bash "$script_dir/verify_official_wetype.sh" "$official_bundle"
+        identity_data=$(identity_details "$identity") || fail "configured signing identity is no longer valid"
+        configured_team=$(printf '%s\n' "$identity_data" | /usr/bin/sed -n '2p')
+        [[ "$configured_team" == "$team_id" ]] || fail "configured Team ID no longer matches signing identity"
+        for plist in wetype settings feedback finder-sync relaunch accessibility-checker; do
+            [[ -f "$entitlements_dir/$plist.plist" ]] || fail "missing entitlement: $entitlements_dir/$plist.plist"
+            /usr/bin/plutil -lint "$entitlements_dir/$plist.plist" >/dev/null
+        done
+        echo "WeType CLI is ready for build $(/usr/bin/plutil -extract CFBundleVersion raw -o - "$official_bundle/Contents/Info.plist")."
+        echo "Work directory: $work_dir"
+        echo "Signing identity: $identity"
+        echo "Team ID: $team_id"
+        ;;
+    plan)
+        validate_theme "$@"
+        load_config
+        /bin/bash "$script_dir/verify_official_wetype.sh" "$official_bundle"
+        echo "Would build and sign theme=$1 from: $official_bundle"
+        echo "Would install to: $installed_bundle"
+        echo "Would back up the installed app under: $backup_dir"
+        echo "Post-install TIS and shortcut checks will run automatically."
+        ;;
+    build)
+        validate_theme "$@"
+        prepare_candidate "$1"
+        echo "Signed candidate ready: $candidate_bundle"
+        ;;
+    apply)
+        validate_theme "$@"
+        if [[ "$(/usr/bin/id -u)" -eq 0 ]]; then
+            fail "run as the logged-in user, without sudo"
+        fi
+        prepare_candidate "$1"
+        /bin/bash "$script_dir/install_wetype_and_check.sh" \
+            "$candidate_bundle" "$installed_bundle" "$backup_dir"
+        echo "Applied and checked WeType theme: $1"
+        ;;
+    status)
+        /bin/bash "$script_dir/check_after_color_change.sh" "$installed_bundle"
+        ;;
+    *)
+        usage >&2
+        fail "unknown command: $cmd"
+        ;;
+esac
