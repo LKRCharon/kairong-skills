@@ -1,8 +1,8 @@
 ---
 name: wetype-macos-customization
-description: Customize and troubleshoot WeType on macOS, including selectable macBlue, rosePink, and wechatGreen themes for builds 657, 684, and 689, version identification, guarded arm64/x86_64 patches, signing, installation, input-source recovery, and rollback.
+description: Customize and troubleshoot WeType on macOS, including selectable macBlue, rosePink, and wechatGreen themes for builds 657, 684, and 689, version identification, guarded arm64/x86_64 patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
 metadata:
-  version: "0.3.5"
+  version: "0.3.6"
 ---
 
 # WeType macOS customization
@@ -19,8 +19,8 @@ the skill version and its bundled patch profiles:
 
 | Skill version | WeType version | Support level |
 | --- | --- | --- |
-| v0.3.5 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Selectable macBlue, rosePink, and wechatGreen profiles; per-surface palette preview and guarded patches. |
-| v0.3.5 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
+| v0.3.6 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Selectable themes; per-surface palette preview; required signature, shortcut, and TIS checks after every color change. |
+| v0.3.6 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
 
 A later WeType build may retain enough of the same layout for this workflow to
 apply, but native offsets, Flutter AOT instructions, asset records, signing
@@ -204,34 +204,36 @@ valid deep signature. A successful build is not yet an installed result.
 Install only the verified custom bundle, using the user's Terminal:
 
 ```bash
-sudo /bin/bash scripts/install_wetype.sh \
+/bin/bash scripts/install_wetype_and_check.sh \
   "$CUSTOM" "/Library/Input Methods/WeType.app" "$BACKUPS"
 ```
 
-The installer refuses non-root execution, verifies the source, creates a dated
-backup of the installed bundle, stages the new bundle, verifies the staged
-copy, restores `root:wheel`, replaces the app, and restarts input-method
-related processes. It does not require a full computer reboot.
+The wrapper requests administrator authentication for the install, then runs
+`check_after_color_change.sh` as the logged-in user. The installer creates and
+verifies a dated backup, stages and verifies the new bundle, restores
+`root:wheel`, replaces the app, and restarts input-method processes. It does
+not require a full computer reboot. Use this wrapper for every color change.
 
-Then enable/select WeType in System Settings > Keyboard > Input Sources. Leave
-exactly one WeType Pinyin row. Run `scripts/diagnose_tis.sh` to inspect the
-registry; the System Settings editor is the reliable way to remove duplicates.
-An enabled or selected TIS row does not prove that WeType appears in the input
-menu or that a physical shortcut can activate it. Check those separately.
+The wrapper runs the required check automatically. To recheck an existing
+installation, run it directly as the logged-in user:
 
-### 7. Test in layers
+```bash
+/bin/bash scripts/check_after_color_change.sh
+```
 
-Test in this order:
+It verifies the installed signature and theme, Control-Space/Control-Option-Space
+bindings, and exactly one WeType Pinyin TIS row with `enabled=true` and
+`selected=true`. If it fails, inspect the bindings in System Settings. When the
+bindings are correct but WeType is not selected, keep ABC, remove and re-add
+the single WeType row, finish the editor, explicitly select WeType, then rerun
+the check. Do not open TextEdit just to confirm a routine color change.
 
-1. TextEdit: select WeType Pinyin and type Chinese.
-2. Microsoft Edge: test a normal web text field.
-3. The user's real target host, especially if it is protected, sandboxed, or
-   uses a special text field.
-4. Settings, candidate/V menu, voice window, appearance previews, and any
-   newly patched asset.
+### 7. Optional input compatibility check
 
-Record which host, input source, process, signature, and surface failed. Do
-not infer a global fix from a single successful host.
+Use TextEdit, Edge, or the user's real target host only when input switching or
+typing is reported to fail, or when host compatibility is specifically being
+tested. Record the host, input source, process, signature, and failing surface.
+Do not infer global compatibility from one successful host.
 
 ## Deep customization routing
 

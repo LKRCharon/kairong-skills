@@ -75,3 +75,5 @@ trap cleanup EXIT
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$installed_bundle"
 echo "Installed WeType $short_version ($build_version)."
 echo "Verified rollback backup: $backup_bundle"
+echo "If not using install_wetype_and_check.sh, run as the logged-in user, without sudo:"
+echo "/bin/bash \"$script_dir/check_after_color_change.sh\""

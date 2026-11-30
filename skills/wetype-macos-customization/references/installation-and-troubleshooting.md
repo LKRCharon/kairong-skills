@@ -18,7 +18,7 @@ provided installer from the user's Terminal, not an AppleScript administrator
 shell:
 
 ```bash
-sudo /bin/bash scripts/install_wetype.sh \
+/bin/bash scripts/install_wetype_and_check.sh \
   "$CUSTOM" "/Library/Input Methods/WeType.app" "$BACKUPS"
 ```
 
@@ -32,6 +32,19 @@ The installer should:
 6. Replace the installed path and restore `root:wheel`.
 7. Restart `TextInputMenuAgent` and verify the installed signature.
 
+After every color change, `install_wetype_and_check.sh` runs the required
+post-install check as the logged-in user, without `sudo`. To recheck an
+existing installation, run the checker directly:
+
+```bash
+/bin/bash scripts/check_after_color_change.sh
+```
+
+It verifies the installed signature and theme, the saved Control-Space and
+Control-Option-Space bindings, and exactly one WeType Pinyin row with
+`enabled=true` and `selected=true`. A routine color change does not require a
+TextEdit typing test.
+
 It should not delete WeType dictionaries, `~/Library/Application Support`, or
 `~/Library/Caches` as part of a normal install.
 
@@ -44,6 +57,19 @@ The parent and pinyin mode are distinct, expected TIS records. A System Settings
 row labelled `微信输入法、微信输入法` can contain the name and subtitle of one
 entry; that label alone does not establish a duplicate.
 
+If the post-color check reports a shortcut mismatch, first inspect the binding
+in System Settings > Keyboard > Keyboard Shortcuts > Input Sources. If it
+reports `selected=false`, keep ABC and confirm the shortcut binding before
+repairing the source.
+
+When the binding is correct but the post-color check reports `selected=false`,
+keep ABC, remove and re-add the WeType source, then explicitly select it:
+remove the single WeType row in Input Sources > Edit, add Simplified Chinese >
+WeType again, finish the editor, and select WeType from the input menu.
+Rerun `scripts/check_after_color_change.sh`. This is the normal recovery for a
+post-install source-selection mismatch; do not reinstall or reopen TextEdit
+first.
+
 Inspect the actual TIS registry with:
 
 ```bash
@@ -51,10 +77,10 @@ Inspect the actual TIS registry with:
 ```
 
 The app is lazy-started. No `WeType` process while another input source is
-selected is normal; it is not proof of a stale process. The TIS result and an
-actual text-entry test are more important. Conversely, a running process or
-`enabled=true` / `selected=true` does not prove that the menu lists WeType or
-that a physical shortcut works.
+selected is normal; it is not proof of a stale process. The post-color check
+is the routine completion gate. `enabled=true` / `selected=true` still does
+not prove that the menu lists WeType or that a physical shortcut works; only
+run text-entry or host tests when one of those behaviors is in question.
 
 For a one-time selection after TIS is clean, compile the optional selector from
 the skill directory. It enables/selects WeType and therefore belongs to a
@@ -73,10 +99,11 @@ accepted its request.
 If macOS blocks an unsigned temporary helper, select WeType manually in System
 Settings or compile/run it from a trusted local development directory.
 
-## Test hosts in order
+## Test hosts when input fails
 
-Use TextEdit first, then Edge, then the real target application. For each host
-record:
+Open TextEdit only when input behavior is being diagnosed, not for a routine
+color update. Then test Edge or the real target application as needed. For
+each host record:
 
 - selected source ID;
 - whether the candidate window appears;

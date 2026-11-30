@@ -15,6 +15,7 @@ The format follows a lightweight Keep a Changelog style. Repository tags should 
 
 ### Changed
 
+- Upgraded `wetype-macos-customization` to v0.3.6 with an install-and-check wrapper for signature, shortcut-binding, and TIS selected-state verification after every color change. Routine color changes no longer require a TextEdit typing test.
 - Upgraded `wetype-macos-customization` to v0.3.5 with explicit selected-preview colors and corrected Flutter palette targets for the blue and rose-pink themes.
 - Upgraded `wetype-macos-customization` to v0.3.4 with a rose-pink profile for WeType 3.0.2 build 689. The 3.x build, signing, and verification scripts take the exact expected build.
 - Upgraded `wetype-macos-customization` to v0.3.3 and switched the default theme to rose pink for builds 657 and 684, covering candidate selection, voice, settings previews, and icons.
