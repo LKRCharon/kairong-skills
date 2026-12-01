@@ -73,7 +73,8 @@ trap cleanup EXIT
 
 /usr/bin/pkill -x TextInputMenuAgent 2>/dev/null || true
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$installed_bundle"
-echo "Installed WeType $short_version ($build_version)."
+echo "Replaced the WeType bundle with $short_version ($build_version)."
+echo "The install is not complete until install_wetype_and_check.sh passes its post-color TIS checks."
 echo "Verified rollback backup: $backup_bundle"
 echo "If not using install_wetype_and_check.sh, run as the logged-in user, without sudo:"
 echo "/bin/bash \"$script_dir/check_after_color_change.sh\""

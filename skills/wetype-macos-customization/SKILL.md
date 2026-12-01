@@ -2,7 +2,7 @@
 name: wetype-macos-customization
 description: Customize and troubleshoot WeType on macOS, including a cached local CLI for selectable macBlue, rosePink, and wechatGreen themes on builds 657, 684, and 689, guarded patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
 metadata:
-  version: "0.3.8"
+  version: "0.3.9"
 ---
 
 # WeType macOS customization
@@ -19,8 +19,8 @@ the skill version and its bundled patch profiles:
 
 | Skill version | WeType version | Support level |
 | --- | --- | --- |
-| v0.3.8 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Local CLI caches verified signed themes by source, patch profile, and signing identity; per-surface palette preview and post-color input-source checks. |
-| v0.3.8 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
+| v0.3.9 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Local CLI caches verified signed themes by source, patch profile, and signing identity; stable post-color TIS checks and fail-closed source recovery. |
+| v0.3.9 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
 
 A later WeType build may retain enough of the same layout for this workflow to
 apply, but native offsets, Flutter AOT instructions, asset records, signing
@@ -243,12 +243,13 @@ verifies a dated backup, stages and verifies the new bundle, restores
 `root:wheel`, replaces the app, and restarts input-method processes. It does
 not require a full computer reboot. Use this wrapper for every color change.
 
-The wrapper runs the required check automatically. When the shortcuts are
-correct and the single enabled WeType Pinyin row is only unselected, it first
-tries selecting that TIS source and reruns the check. If that does not recover
-selection, keep ABC, remove and re-add WeType in System Settings, explicitly
-select it, then rerun the check. To recheck an existing
-installation, run it directly as the logged-in user:
+The wrapper runs the required check automatically. If the shortcuts are
+correct but WeType is unselected, or its selected state drops during the
+5-second confirmation, the wrapper exits nonzero. It does not treat a one-shot
+`TISSelectInputSource` result as recovery because that state can be transient.
+Keep ABC, remove and re-add WeType in System Settings, explicitly select it,
+then rerun the check. To recheck an existing installation, run it directly as
+the logged-in user:
 
 ```bash
 /bin/bash scripts/check_after_color_change.sh
@@ -256,10 +257,12 @@ installation, run it directly as the logged-in user:
 
 It verifies the installed signature and theme, Control-Space/Control-Option-Space
 bindings, and exactly one WeType Pinyin TIS row with `enabled=true` and
-`selected=true`. If it fails, inspect the bindings in System Settings. When the
-bindings are correct but WeType is not selected, keep ABC, remove and re-add
-the single WeType row, finish the editor, explicitly select WeType, then rerun
-the check. Do not open TextEdit just to confirm a routine color change.
+`selected=true` on two reads five seconds apart. If it fails, inspect the
+bindings in System Settings. When the bindings are correct but WeType is not
+selected or does not stay selected, keep ABC, remove and re-add the single
+WeType row, finish the editor, explicitly select WeType, then rerun the check.
+Do not report the theme change as complete until this check passes. Do not open
+TextEdit just to confirm a routine color change.
 
 ### 7. Optional input compatibility check
 

@@ -52,8 +52,9 @@ terminal; never pass the password as an argument. A routine color change does
 not open TextEdit. Each cached theme occupies one signed app bundle under
 `WORK_DIR/cli-cache`; `cache-all` prepares all three and uses more disk space.
 
-After installation, if the shortcuts are correct and the only issue is that
-the unique enabled WeType Pinyin TIS row is unselected, the installer tries
-selecting it via TIS and checks again. If it remains unselected, retain ABC,
-remove and re-add WeType in System Settings, explicitly select it, and run
-`wetype-theme status`.
+The post-install check requires one enabled and selected WeType Pinyin TIS row
+on two reads five seconds apart. A one-shot TIS selection is not treated as
+recovery because the selected flag can revert. If this check fails while both
+shortcuts are correct, the installer exits nonzero and the theme change is not
+complete. Retain ABC, remove and re-add WeType in System Settings, explicitly
+select it, then run `wetype-theme status`.

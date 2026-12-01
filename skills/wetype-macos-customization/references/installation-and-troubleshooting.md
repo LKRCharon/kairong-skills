@@ -33,10 +33,12 @@ The installer should:
 7. Restart `TextInputMenuAgent` and verify the installed signature.
 
 After every color change, `install_wetype_and_check.sh` runs the required
-post-install check as the logged-in user, without `sudo`. If both shortcuts
-are correct and exactly one enabled WeType Pinyin row is merely unselected,
-the wrapper attempts `TISSelectInputSource` and reruns the check. To recheck an
-existing installation, run the checker directly:
+post-install check as the logged-in user, without `sudo`. The checker requires
+exactly one enabled and selected WeType Pinyin row on two reads five seconds
+apart. A one-shot `TISSelectInputSource` result is not accepted as recovery.
+If the selected state is missing or unstable, the wrapper exits nonzero and
+the theme change is not complete. To recheck an existing installation, run the
+checker directly:
 
 ```bash
 /bin/bash scripts/check_after_color_change.sh
@@ -44,8 +46,8 @@ existing installation, run the checker directly:
 
 It verifies the installed signature and theme, the saved Control-Space and
 Control-Option-Space bindings, and exactly one WeType Pinyin row with
-`enabled=true` and `selected=true`. A routine color change does not require a
-TextEdit typing test.
+`enabled=true` and `selected=true` on two reads five seconds apart. A routine
+color change does not require a TextEdit typing test.
 
 It should not delete WeType dictionaries, `~/Library/Application Support`, or
 `~/Library/Caches` as part of a normal install.
@@ -64,13 +66,13 @@ in System Settings > Keyboard > Keyboard Shortcuts > Input Sources. If it
 reports `selected=false`, keep ABC and confirm the shortcut binding before
 repairing the source.
 
-If automatic TIS selection does not recover `selected=false`, keep ABC, remove
-and re-add the WeType source, then explicitly select it:
+If the post-color check reports `selected=false` or an unstable selected
+state, keep ABC, remove and re-add the WeType source, then explicitly select it:
 remove the single WeType row in Input Sources > Edit, add Simplified Chinese >
 WeType again, finish the editor, and select WeType from the input menu.
-Rerun `scripts/check_after_color_change.sh`. This is the normal recovery for a
-post-install source-selection mismatch; do not reinstall or reopen TextEdit
-first.
+Rerun `scripts/check_after_color_change.sh`. This is the required recovery for
+a post-install source-selection mismatch; do not treat a one-time API success
+as a substitute, reinstall, or reopen TextEdit first.
 
 Inspect the actual TIS registry with:
 
