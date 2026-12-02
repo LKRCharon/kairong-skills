@@ -18,7 +18,7 @@ provided installer from the user's Terminal, not an AppleScript administrator
 shell:
 
 ```bash
-sudo /bin/bash scripts/install_wetype.sh \
+/bin/bash scripts/install_wetype_and_check.sh \
   "$CUSTOM" "/Library/Input Methods/WeType.app" "$BACKUPS"
 ```
 
@@ -32,6 +32,24 @@ The installer should:
 6. Replace the installed path and restore `root:wheel`.
 7. Restart `TextInputMenuAgent` and verify the installed signature.
 
+After every color change, `install_wetype_and_check.sh` runs the required
+post-install check as the logged-in user, without `sudo`. The checker requires
+exactly one enabled and selected WeType Pinyin row on two reads five seconds
+apart. A one-shot `TISSelectInputSource` result is not accepted as recovery.
+If the selected state is missing, duplicated, or unstable, the guided helper
+opens Keyboard settings, waits for a remove/re-add and explicit selection, then
+reruns the full check. If there is no interactive terminal, it exits nonzero.
+To recheck an existing installation without opening settings, run the checker:
+
+```bash
+/bin/bash scripts/check_after_color_change.sh
+```
+
+It verifies the installed signature and theme, the saved Control-Space and
+Control-Option-Space bindings, and exactly one WeType Pinyin row with
+`enabled=true` and `selected=true` on two reads five seconds apart. A routine
+color change does not require a TextEdit typing test.
+
 It should not delete WeType dictionaries, `~/Library/Application Support`, or
 `~/Library/Caches` as part of a normal install.
 
@@ -44,6 +62,21 @@ The parent and pinyin mode are distinct, expected TIS records. A System Settings
 row labelled `微信输入法、微信输入法` can contain the name and subtitle of one
 entry; that label alone does not establish a duplicate.
 
+If the post-color check reports a shortcut mismatch, first inspect the binding
+in System Settings > Keyboard > Keyboard Shortcuts > Input Sources. If it
+reports `selected=false`, keep ABC and confirm the shortcut binding before
+repairing the source.
+
+If the post-color check reports a missing, duplicate, unselected, or unstable
+WeType Pinyin row, run `wetype-theme tis-check`. It checks shortcut bindings
+and live TIS independently of the theme-patch verifier. If source recovery is
+needed, it opens Keyboard settings and waits while you keep ABC, remove the
+WeType row(s), add Simplified Chinese > WeType once, finish the editor, and
+select WeType from the input menu. The tool then reruns the input-source check.
+The post-install wrapper also reruns the full bundle check before it succeeds.
+Do not treat a one-time API success as a substitute, reinstall, or reopen
+TextEdit first.
+
 Inspect the actual TIS registry with:
 
 ```bash
@@ -51,10 +84,10 @@ Inspect the actual TIS registry with:
 ```
 
 The app is lazy-started. No `WeType` process while another input source is
-selected is normal; it is not proof of a stale process. The TIS result and an
-actual text-entry test are more important. Conversely, a running process or
-`enabled=true` / `selected=true` does not prove that the menu lists WeType or
-that a physical shortcut works.
+selected is normal; it is not proof of a stale process. The post-color check
+is the routine completion gate. `enabled=true` / `selected=true` still does
+not prove that the menu lists WeType or that a physical shortcut works; only
+run text-entry or host tests when one of those behaviors is in question.
 
 For a one-time selection after TIS is clean, compile the optional selector from
 the skill directory. It enables/selects WeType and therefore belongs to a
@@ -73,10 +106,11 @@ accepted its request.
 If macOS blocks an unsigned temporary helper, select WeType manually in System
 Settings or compile/run it from a trusted local development directory.
 
-## Test hosts in order
+## Test hosts when input fails
 
-Use TextEdit first, then Edge, then the real target application. For each host
-record:
+Open TextEdit only when input behavior is being diagnosed, not for a routine
+color update. Then test Edge or the real target application as needed. For
+each host record:
 
 - selected source ID;
 - whether the candidate window appears;
@@ -215,7 +249,7 @@ If TIS is clean and the bundle is correctly signed, the remaining likely
 boundary is the host's trust/permission policy. Full compatibility would
 require the original Tencent Developer ID identity.
 
-### Settings is pink but candidates or voice are green
+### Settings colors differ from candidates or voice
 
 These are separate layers:
 
@@ -231,13 +265,14 @@ Flutter when the green view is native.
 Restore the separate gradient stops:
 
 ```text
-ExampleBox: #FFA9CA -> #F46D9C -> #D92D70 -> #B71D56
-Buttons:    #F46D9C -> #A91650
-Voice:      #FF6D9C -> #A91650
+RosePink ExampleBox: #FFA9CA -> #F46D9C -> #D92D70 -> #B71D56
+RosePink buttons:    #F46D9C -> #A91650
+RosePink voice:      #FF6D9C -> #A91650
 ```
 
-Check the rendered hierarchy after signing and installation. If a surface looks wrong, identify its owning layer before
-changing another AOT group.
+Use the chosen profile in `theme-palettes.js` for other color families. Check
+the rendered hierarchy after signing and installation. If a surface looks
+wrong, identify its owning layer before changing another AOT group.
 
 ### The builder reports unexpected bytes
 

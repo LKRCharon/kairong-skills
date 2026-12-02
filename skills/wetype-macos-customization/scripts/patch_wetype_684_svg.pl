@@ -2,27 +2,20 @@
 use strict;
 use warnings;
 use File::Find qw(find);
+use FindBin;
+use lib "$FindBin::Bin/lib";
+use WetypeTheme qw(load_theme load_svg_counts);
 
-my ($root) = @ARGV;
-die "usage: patch_wetype_684_svg.pl FLUTTER_ASSETS_ROOT\n" unless $root;
+my ($root, $theme_name, $build) = @ARGV;
+$build //= '684';
+my $theme = load_theme($theme_name // 'rosePink');
+my $expected = load_svg_counts($build);
+die "usage: patch_wetype_684_svg.pl FLUTTER_ASSETS_ROOT [THEME] [684|689]\n" unless $root;
 
-my %replacements = (
-    '#2AE59F' => '#FFA9CA',
-    '#23C891' => '#D92D70',
-    '#00B176' => '#D92D70',
-    '#1AC785' => '#F46D9C',
-    '#16AC66' => '#D92D70',
-);
-my %expected = (
-    '#2AE59F' => 4,
-    '#23C891' => 12,
-    '#00B176' => 2,
-    '#1AC785' => 2,
-    '#16AC66' => 1,
-);
+my %replacements = %{ $theme->{svgMap} };
 my %target_expected;
 for my $old (keys %replacements) {
-    $target_expected{$replacements{$old}} += $expected{$old};
+    $target_expected{$replacements{$old}} += $expected->{$old} // 0;
 }
 my %seen;
 my %changed;
@@ -63,12 +56,13 @@ find({
 for my $old (sort keys %replacements) {
     my $old_count = $seen{$old} // 0;
     my $target = $replacements{$old};
-    if ($old_count == $expected{$old}) {
+    my $expected_count = $expected->{$old} // 0;
+    if ($old_count == $expected_count) {
         print "$old -> $target: $old_count occurrence(s)\n";
         next;
     }
     next if $old_count == 0;
-    die "$root: expected $expected{$old} $old SVG color(s), found $old_count\n";
+    die "$root: expected $expected_count $old SVG color(s), found $old_count\n";
 }
 
 for my $target (sort keys %target_expected) {

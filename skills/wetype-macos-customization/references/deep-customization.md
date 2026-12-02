@@ -45,7 +45,7 @@ guess an offset from a screenshot.
 The exact offsets and old/new bytes are in the version-specific references.
 The key mapping is:
 
-| Target | Source layer | Rose-pink target |
+| Target | Source layer | RosePink example |
 | --- | --- | --- |
 | native V-menu | ARM64 MOVK / x86 ASCII `#00B176` | `#D92D70` |
 | native voice top | normalized `#00D48E` | `#FF6D9C` |
@@ -54,6 +54,10 @@ The key mapping is:
 | buttons | separate AOT groups | `#F46D9C -> #A91650` |
 | named candidate colors | `Assets.car` records | exact `#D92D70` / `#B71D56` |
 | connect icon | 60x60 RGBA `icon_button_connect.png` | non-transparent pixels `#D92D70` |
+
+The table shows the rosePink profile. For macBlue and wechatGreen, use the
+separate per-surface values in `references/theme-palettes.js` and preview them
+with `references/theme-picker.html`.
 
 Builds 684 and 689 share the 3.x workflow. The native and Flutter patchers
 select the offsets for the exact build, and both builds use the same named

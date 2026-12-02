@@ -1,9 +1,13 @@
 #!/usr/bin/env perl
 use strict;
 use warnings;
+use FindBin;
+use lib "$FindBin::Bin/lib";
+use WetypeTheme qw(load_theme hex_rgb);
 
-my ($path) = @ARGV;
-die "usage: patch_wetype_657_assets.pl ASSETS_CAR\n" unless $path;
+my ($path, $theme_name) = @ARGV;
+my $theme = load_theme($theme_name // 'rosePink');
+die "usage: patch_wetype_657_assets.pl ASSETS_CAR [THEME]\n" unless $path;
 
 open my $fh, '+<:raw', $path or die "$path: $!\n";
 local $/;
@@ -40,18 +44,19 @@ sub patch_color_record {
 # Build 657 stores named colors as four consecutive normalized doubles (RGBA).
 # Patch only the RGB tuple; alpha stays 1. Every record start was cross-checked
 # against assetutil's name, appearance, and color-component output.
+my $named = $theme->{namedColors};
 my @v_menu_records = (
-    [0x21eb44, [0, 177, 118], [217, 45, 112], 'bg03 default selected state'],
-    [0x2a98f4, [0, 177, 118], [217, 45, 112], 'bg03 Aqua selected state'],
-    [0x2a7684, [0, 168, 111], [217, 45, 112], 'bg03 dark selected state'],
-    [0x21eed4, [22, 172, 102], [217, 45, 112], 'bc16 default selected state'],
-    [0x2aa144, [22, 172, 102], [217, 45, 112], 'bc16 Aqua selected state'],
-    [0x2a8264, [0, 212, 142], [183, 29, 86], 'bc16 dark selected state'],
-    [0x21f394, [232, 247, 240], [255, 240, 245], 'bg02 default V-menu background'],
-    [0x2aa4d4, [232, 247, 240], [255, 240, 245], 'bg02 Aqua V-menu background'],
-    [0x21fbe4, [35, 200, 145], [217, 45, 112], 'bg04 default V-menu accent'],
-    [0x2a8ab4, [35, 200, 145], [217, 45, 112], 'bg04 dark V-menu accent'],
-    [0x2aae54, [35, 200, 145], [217, 45, 112], 'bg04 Aqua V-menu accent'],
+    [0x21eb44, [0, 177, 118], hex_rgb($named->{candidate}), 'bg03 default selected state'],
+    [0x2a98f4, [0, 177, 118], hex_rgb($named->{candidate}), 'bg03 Aqua selected state'],
+    [0x2a7684, [0, 168, 111], hex_rgb($named->{candidate}), 'bg03 dark selected state'],
+    [0x21eed4, [22, 172, 102], hex_rgb($named->{candidateAlt}), 'bc16 default selected state'],
+    [0x2aa144, [22, 172, 102], hex_rgb($named->{candidateAlt}), 'bc16 Aqua selected state'],
+    [0x2a8264, [0, 212, 142], hex_rgb($named->{candidateDark}), 'bc16 dark selected state'],
+    [0x21f394, [232, 247, 240], hex_rgb($named->{background}), 'bg02 default V-menu background'],
+    [0x2aa4d4, [232, 247, 240], hex_rgb($named->{background}), 'bg02 Aqua V-menu background'],
+    [0x21fbe4, [35, 200, 145], hex_rgb($named->{accent}), 'bg04 default V-menu accent'],
+    [0x2a8ab4, [35, 200, 145], hex_rgb($named->{accent}), 'bg04 dark V-menu accent'],
+    [0x2aae54, [35, 200, 145], hex_rgb($named->{accent}), 'bg04 Aqua V-menu accent'],
 );
 for my $record (@v_menu_records) {
     patch_color_record(@$record);

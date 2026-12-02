@@ -1,8 +1,8 @@
 ---
 name: wetype-macos-customization
-description: Customize and troubleshoot WeType on macOS, including the default rose-pink theme for WeType builds 657, 684, and 689, version identification, guarded arm64/x86_64 resource patches, Apple Development signing, installation, input-source recovery, and rollback.
+description: Customize and troubleshoot WeType on macOS, including a cached local CLI for selectable macBlue, rosePink, and wechatGreen themes on builds 657, 684, and 689, guarded patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
 metadata:
-  version: "0.3.4"
+  version: "0.3.10"
 ---
 
 # WeType macOS customization
@@ -19,8 +19,8 @@ the skill version and its bundled patch profiles:
 
 | Skill version | WeType version | Support level |
 | --- | --- | --- |
-| v0.3.4 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Rose-pink native, Flutter AOT, named-color, and SVG patches checked against official files for both architectures. Run the signed-bundle verifier and test rendering after installation. |
-| v0.3.4 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
+| v0.3.10 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Local CLI caches verified signed themes by source, patch profile, and signing identity; stable post-color TIS checks and guided source recovery. |
+| v0.3.10 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
 
 A later WeType build may retain enough of the same layout for this workflow to
 apply, but native offsets, Flutter AOT instructions, asset records, signing
@@ -58,8 +58,50 @@ Load the references that match the task:
   failures, cross-app failures, and rollback.
 - `references/deep-customization.md`: how to add a customization or adapt a
   later build while keeping patches guarded and reproducible.
+- `references/theme-picker.html`: offline visual comparison of the three
+  palettes and their separate surface gradients.
+- `references/cli.md`: one-time CLI setup, direct theme commands, and recovery
+  behavior.
+- `scripts/assist_tis_check.sh`: guided System Settings recovery and a full
+  post-color recheck when TIS registration is missing or unstable.
+- `scripts/check_input_source_state.sh`: live shortcut and TIS checks independent
+  of the installed theme-patch verifier.
+- `references/runtime-theme.md`: findings on built-in runtime color controls
+  and the limits of changing a running WeType process.
+- `Contribution.md`: required color extraction, profile, patch, and validation
+  steps for a new theme.
+
+For the Appearance settings preview, use the theme's
+`appearanceSelectedBackground` as the selected candidate fill. Keep it tied to
+`nativeCandidate`; do not substitute the first, lightest gradient stop.
 
 ## Canonical workflow
+
+### 0. Configure the local CLI once
+
+The `wetype-theme` CLI automates the validated build, signing, installation,
+and post-color check. Verify an untouched official bundle, configure it once,
+and install the short command:
+
+```bash
+/bin/bash scripts/wetype-theme install-cli
+wetype-theme configure --official "/path/to/WeType-official.app"
+wetype-theme doctor
+```
+
+After configuration, a theme change is one command:
+
+```bash
+wetype-theme apply macBlue
+```
+
+The command reuses a verified signed cache when available. On a cache miss, it
+builds from the verified official source, signs and verifies the candidate,
+then stores it for later switches. Installation requests administrator
+authentication and checks the installed signature, shortcut bindings, and TIS
+state. If TIS registration needs refreshing, the CLI opens Keyboard settings,
+waits for the source refresh, and reruns the full check. It does not open
+TextEdit. Read `references/cli.md` for options and behavior.
 
 ### 1. Prepare and identify the package
 
@@ -100,8 +142,9 @@ matching `*_657` scripts instead.
 
 ### 2. Build from the official copy
 
-The builder applies the rose-pink palette to a fresh copy of the official
-WeType bundle. It checks for the expected source bytes before patching:
+The builder applies a selected palette (`macBlue`, `rosePink`, or
+`wechatGreen`; default `rosePink`) to a fresh copy of the official WeType
+bundle. It checks for the expected source bytes before patching:
 
 ```bash
 /bin/bash scripts/build_wetype_3.sh "$BUILD" "$OFFICIAL" "$CUSTOM"
@@ -195,34 +238,53 @@ valid deep signature. A successful build is not yet an installed result.
 Install only the verified custom bundle, using the user's Terminal:
 
 ```bash
-sudo /bin/bash scripts/install_wetype.sh \
+/bin/bash scripts/install_wetype_and_check.sh \
   "$CUSTOM" "/Library/Input Methods/WeType.app" "$BACKUPS"
 ```
 
-The installer refuses non-root execution, verifies the source, creates a dated
-backup of the installed bundle, stages the new bundle, verifies the staged
-copy, restores `root:wheel`, replaces the app, and restarts input-method
-related processes. It does not require a full computer reboot.
+The wrapper requests administrator authentication for the install, then runs
+`check_after_color_change.sh` as the logged-in user. The installer creates and
+verifies a dated backup, stages and verifies the new bundle, restores
+`root:wheel`, replaces the app, and restarts input-method processes. It does
+not require a full computer reboot. Use this wrapper for every color change.
 
-Then enable/select WeType in System Settings > Keyboard > Input Sources. Leave
-exactly one WeType Pinyin row. Run `scripts/diagnose_tis.sh` to inspect the
-registry; the System Settings editor is the reliable way to remove duplicates.
-An enabled or selected TIS row does not prove that WeType appears in the input
-menu or that a physical shortcut can activate it. Check those separately.
+The wrapper runs the required check automatically. If the shortcuts are
+correct but WeType is unselected, duplicated, missing, or drops during the
+5-second confirmation, `assist_tis_check.sh` opens Keyboard settings and guides
+the source refresh. It waits for you to remove and re-add WeType, select it,
+then reruns the full check. A one-shot `TISSelectInputSource` result is not
+accepted as recovery. To recheck an existing installation, run it directly as
+the logged-in user:
 
-### 7. Test in layers
+```bash
+/bin/bash scripts/check_after_color_change.sh
+```
 
-Test in this order:
+To run the guided TIS recovery on an existing installation:
 
-1. TextEdit: select WeType Pinyin and type Chinese.
-2. Microsoft Edge: test a normal web text field.
-3. The user's real target host, especially if it is protected, sandboxed, or
-   uses a special text field.
-4. Settings, candidate/V menu, voice window, appearance previews, and any
-   newly patched asset.
+```bash
+wetype-theme tis-check
+```
 
-Record which host, input source, process, signature, and surface failed. Do
-not infer a global fix from a single successful host.
+This command checks shortcut bindings and live TIS independently of the
+installed theme-patch verifier. Use `wetype-theme status` for the complete
+bundle, signature, patch, and input-source check.
+
+It verifies the installed signature and theme, Control-Space/Control-Option-Space
+bindings, and exactly one WeType Pinyin TIS row with `enabled=true` and
+`selected=true` on two reads five seconds apart. If it fails, inspect the
+bindings in System Settings. When the bindings are correct but WeType is not
+selected or does not stay selected, keep ABC, remove and re-add the single
+WeType row, finish the editor, explicitly select WeType, then rerun the check.
+Do not report the theme change as complete until this check passes. Do not open
+TextEdit just to confirm a routine color change.
+
+### 7. Optional input compatibility check
+
+Use TextEdit, Edge, or the user's real target host only when input switching or
+typing is reported to fail, or when host compatibility is specifically being
+tested. Record the host, input source, process, signature, and failing surface.
+Do not infer global compatibility from one successful host.
 
 ## Deep customization routing
 
@@ -251,7 +313,7 @@ For any new surface:
    host before claiming end-to-end support.
 8. Add the finding to the reference before sharing the skill.
 
-The default rose-pink palette keeps separate gradient stops for each surface:
+The rosePink profile keeps separate gradient stops for each surface:
 
 ```text
 ExampleBox:       #FFA9CA -> #F46D9C -> #D92D70 -> #B71D56
@@ -266,8 +328,8 @@ may be immediates or ASCII. For native voice and `Assets.car`, colors are
 normalized `channel / 255` IEEE-754 little-endian doubles. Do not convert a
 fat-file virtual address directly into a file offset.
 
-The original blue profile was built, signed, installed, and checked visually
-on build 684. Follow the layered tests above to verify the pink theme in
+The original macBlue profile was built, signed, installed, and checked visually
+on build 684. Follow the layered tests above to verify the selected theme in
 your host applications.
 
 ## Bug triage
@@ -283,20 +345,20 @@ Use `references/installation-and-troubleshooting.md` and follow this split:
 - Signature fails: inspect the first failing nested path, check the identity has
   a private key, restore entitlements, and sign inside out. Never add `--deep`
   to the signing operation as a shortcut.
-- Settings is pink but candidates are green: candidate rendering is native or
-  `Assets.car`; patching Flutter alone cannot fix it.
+- Settings preview and candidate colors differ: candidate rendering is native
+  or `Assets.car`; patching Flutter alone cannot fix it.
 - Control-Space fails in every app and WeType is missing from the input menu:
   compare the actual menu with System Settings and TIS. Follow the input-source
   recovery section in `references/installation-and-troubleshooting.md`; a
   running process and `enabled=true` alone do not establish working switching.
-- Candidate is pink in TextEdit but another app cannot type: first inspect TIS
+- Candidate colors appear in TextEdit but another app cannot type: first inspect TIS
   duplicates, the process paths reported by `diagnose_tis.sh`, LaunchServices
   paths, and host trust. Do not delete dictionaries or caches first.
 - WeType is absent from `pgrep`: it may be lazy-started. Absence alone is not
   evidence of a stale process.
-- Voice remains green: the native `VoiceRippleView` constants were missed;
-  App.framework changes do not reach that view.
-- A gradient becomes a flat pale pink block: several stops were flattened;
+- Voice color differs from the selected profile: the native `VoiceRippleView`
+  constants were missed; App.framework changes do not reach that view.
+- A gradient becomes a flat block: several stops were flattened;
   restore the four-stop or two-stop hierarchy above.
 - A post-reboot failure appears: verify TIS registration, enabled/selected
   input sources, installed version, and signature before changing data.

@@ -1,11 +1,31 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
+#include <ctype.h>
+#include <string.h>
+
+static BOOL parseHexColor(const char *value, int *red, int *green, int *blue) {
+    if (!value || strlen(value) != 7 || value[0] != '#') return NO;
+    for (int index = 1; index < 7; index++) {
+        if (!isxdigit((unsigned char)value[index])) return NO;
+    }
+    unsigned int rgb = 0;
+    if (sscanf(value + 1, "%06x", &rgb) != 1) return NO;
+    *red = (rgb >> 16) & 0xff;
+    *green = (rgb >> 8) & 0xff;
+    *blue = rgb & 0xff;
+    return YES;
+}
 
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
-        if (argc != 2) {
-            fprintf(stderr, "usage: verify_connect_icon ICON_PNG\n");
+        if (argc != 3) {
+            fprintf(stderr, "usage: verify_connect_icon ICON_PNG #RRGGBB\n");
+            return 2;
+        }
+        int targetR = 0, targetG = 0, targetB = 0;
+        if (!parseHexColor(argv[2], &targetR, &targetG, &targetB)) {
+            fprintf(stderr, "invalid expected color: %s\n", argv[2]);
             return 2;
         }
 
@@ -49,7 +69,8 @@ int main(int argc, const char *argv[]) {
             if (alpha == 0) continue;
             nonTransparent++;
             if (alpha != 255) continue;
-            if (pixels[index] == 217 && pixels[index + 1] == 45 && pixels[index + 2] == 112) {
+            if (pixels[index] == targetR && pixels[index + 1] == targetG
+                && pixels[index + 2] == targetB) {
                 opaqueTarget++;
             } else {
                 opaqueOther++;
@@ -63,11 +84,13 @@ int main(int argc, const char *argv[]) {
         free(pixels);
 
         if (nonTransparent == 0 || opaqueTarget == 0 || opaqueOther != 0) {
-            fprintf(stderr, "connect icon is not solid #D92D70: opaqueOther=%d\n", opaqueOther);
+            fprintf(stderr, "connect icon is not solid #%02X%02X%02X: opaqueOther=%d\n",
+                targetR, targetG, targetB, opaqueOther);
             return 1;
         }
 
-        printf("connect icon verified: 60x60 RGBA, opaque #D92D70 pixels=%d\n", opaqueTarget);
+        printf("connect icon verified: 60x60 RGBA, opaque #%02X%02X%02X pixels=%d\n",
+            targetR, targetG, targetB, opaqueTarget);
         return 0;
     }
 }

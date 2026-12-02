@@ -38,6 +38,10 @@ connect_icon="$assets_root/modules/setting/icons/icon_button_connect.png"
 }
 
 short_version=$(wetype_3_require_profile "$bundle" "$build")
+theme=$(/usr/bin/plutil -extract KairongTheme raw -o - "$bundle/Contents/Info.plist")
+theme_version=$(/usr/bin/plutil -extract KairongThemeVersion raw -o - "$bundle/Contents/Info.plist")
+[[ "$theme_version" == "1" ]] || { echo "unsupported WeType theme manifest version: $theme_version" >&2; exit 1; }
+/usr/bin/perl "$script_dir/theme_query.pl" "$theme" connectIcon >/dev/null
 
 for executable in "$main" "$app_framework"; do
     arch_info=$(/usr/bin/lipo -info "$executable")
@@ -71,66 +75,33 @@ assert_idempotent() {
 
 /bin/cp "$main_arm" "$tmp_dir/main-arm64-probe"
 /bin/cp "$main_x86" "$tmp_dir/main-x86_64-probe"
-/usr/bin/perl "$script_dir/patch_wetype_684_main.pl" arm64 "$tmp_dir/main-arm64-probe" "$build"
-/usr/bin/perl "$script_dir/patch_wetype_684_main.pl" x86_64 "$tmp_dir/main-x86_64-probe" "$build"
+/usr/bin/perl "$script_dir/patch_wetype_684_main.pl" arm64 "$tmp_dir/main-arm64-probe" "$build" "$theme"
+/usr/bin/perl "$script_dir/patch_wetype_684_main.pl" x86_64 "$tmp_dir/main-x86_64-probe" "$build" "$theme"
 assert_idempotent "ARM64 native layer" "$main_arm" "$tmp_dir/main-arm64-probe"
 assert_idempotent "x86_64 native layer" "$main_x86" "$tmp_dir/main-x86_64-probe"
 
 /bin/cp "$app_arm" "$tmp_dir/app-arm64-probe"
 /bin/cp "$app_x86" "$tmp_dir/app-x86_64-probe"
-/usr/bin/perl "$script_dir/patch_wetype_684_colors.pl" arm64 "$tmp_dir/app-arm64-probe" "$build"
-/usr/bin/perl "$script_dir/patch_wetype_684_colors.pl" x86_64 "$tmp_dir/app-x86_64-probe" "$build"
+/usr/bin/perl "$script_dir/patch_wetype_684_colors.pl" arm64 "$tmp_dir/app-arm64-probe" "$build" "$theme"
+/usr/bin/perl "$script_dir/patch_wetype_684_colors.pl" x86_64 "$tmp_dir/app-x86_64-probe" "$build" "$theme"
 assert_idempotent "ARM64 Flutter AOT layer" "$app_arm" "$tmp_dir/app-arm64-probe"
 assert_idempotent "x86_64 Flutter AOT layer" "$app_x86" "$tmp_dir/app-x86_64-probe"
 
 /bin/cp "$assets" "$tmp_dir/Assets.car"
-/usr/bin/perl "$script_dir/patch_wetype_684_assets.pl" "$tmp_dir/Assets.car"
+/usr/bin/perl "$script_dir/patch_wetype_684_assets.pl" "$tmp_dir/Assets.car" "$theme"
 assert_idempotent "Assets.car named-color layer" "$assets" "$tmp_dir/Assets.car"
 
-/usr/bin/perl -MFile::Find=find - "$assets_root" "$build" <<'PERL'
-use strict;
-use warnings;
-
-my ($root, $build) = @ARGV;
-my %counts;
-my @colors = (
-    '#2AE59F', '#23C891', '#00B176', '#1AC785', '#16AC66',
-    '#FFA9CA', '#D92D70', '#F46D9C',
-);
-find({
-    no_chdir => 1,
-    wanted => sub {
-        return unless -f $_ && /\.svg\z/;
-        open my $fh, '<:raw', $File::Find::name or die "$File::Find::name: $!\n";
-        local $/;
-        my $data = <$fh>;
-        for my $color (@colors) {
-            $counts{$color} += () = $data =~ /\Q$color\E/g;
-        }
-    },
-}, $root);
-
-for my $old ('#2AE59F', '#23C891', '#00B176', '#1AC785', '#16AC66') {
-    die "old SVG color remains: $old count=$counts{$old}\n" if ($counts{$old} // 0) != 0;
-}
-my %expected = (
-    '#FFA9CA' => 4,
-    '#D92D70' => 15,
-    '#F46D9C' => 2,
-);
-for my $target (sort keys %expected) {
-    my $actual = $counts{$target} // 0;
-    die "unexpected SVG target count for $target: got $actual, expected $expected{$target}\n"
-        unless $actual == $expected{$target};
-}
-print "$build SVG palette verified\n";
-PERL
+svg_probe="$tmp_dir/flutter-assets-probe"
+/usr/bin/ditto "$assets_root" "$svg_probe"
+/usr/bin/perl "$script_dir/patch_wetype_684_svg.pl" "$svg_probe" "$theme" "$build"
+/usr/bin/diff -qr "$assets_root" "$svg_probe"
 
 icon_verifier="$tmp_dir/verify_connect_icon"
 /usr/bin/clang -fobjc-arc \
     -framework Foundation -framework CoreGraphics -framework ImageIO \
     "$script_dir/verify_connect_icon.m" -o "$icon_verifier"
-"$icon_verifier" "$connect_icon"
+icon_color=$(/usr/bin/perl "$script_dir/theme_query.pl" "$theme" connectIcon)
+"$icon_verifier" "$connect_icon" "$icon_color"
 
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$bundle"
 signature_details=$(/usr/bin/codesign -d --verbose=4 "$bundle" 2>&1)
@@ -143,4 +114,4 @@ signature_details=$(/usr/bin/codesign -d --verbose=4 "$bundle" 2>&1)
     exit 1
 }
 
-echo "WeType $short_version ($build) rose pink bundle verified: $bundle"
+echo "WeType $short_version ($build) theme=$theme bundle verified: $bundle"
