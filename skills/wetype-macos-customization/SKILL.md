@@ -2,7 +2,7 @@
 name: wetype-macos-customization
 description: Customize and troubleshoot WeType on macOS, including a cached local CLI for selectable macBlue, rosePink, and wechatGreen themes on builds 657, 684, and 689, guarded patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
 metadata:
-  version: "0.3.9"
+  version: "0.3.10"
 ---
 
 # WeType macOS customization
@@ -19,8 +19,8 @@ the skill version and its bundled patch profiles:
 
 | Skill version | WeType version | Support level |
 | --- | --- | --- |
-| v0.3.9 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Local CLI caches verified signed themes by source, patch profile, and signing identity; stable post-color TIS checks and fail-closed source recovery. |
-| v0.3.9 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
+| v0.3.10 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Local CLI caches verified signed themes by source, patch profile, and signing identity; stable post-color TIS checks and guided source recovery. |
+| v0.3.10 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
 
 A later WeType build may retain enough of the same layout for this workflow to
 apply, but native offsets, Flutter AOT instructions, asset records, signing
@@ -62,6 +62,10 @@ Load the references that match the task:
   palettes and their separate surface gradients.
 - `references/cli.md`: one-time CLI setup, direct theme commands, and recovery
   behavior.
+- `scripts/assist_tis_check.sh`: guided System Settings recovery and a full
+  post-color recheck when TIS registration is missing or unstable.
+- `scripts/check_input_source_state.sh`: live shortcut and TIS checks independent
+  of the installed theme-patch verifier.
 - `references/runtime-theme.md`: findings on built-in runtime color controls
   and the limits of changing a running WeType process.
 - `Contribution.md`: required color extraction, profile, patch, and validation
@@ -95,8 +99,9 @@ The command reuses a verified signed cache when available. On a cache miss, it
 builds from the verified official source, signs and verifies the candidate,
 then stores it for later switches. Installation requests administrator
 authentication and checks the installed signature, shortcut bindings, and TIS
-state. It does not open TextEdit. Read `references/cli.md` for options and
-behavior.
+state. If TIS registration needs refreshing, the CLI opens Keyboard settings,
+waits for the source refresh, and reruns the full check. It does not open
+TextEdit. Read `references/cli.md` for options and behavior.
 
 ### 1. Prepare and identify the package
 
@@ -244,16 +249,26 @@ verifies a dated backup, stages and verifies the new bundle, restores
 not require a full computer reboot. Use this wrapper for every color change.
 
 The wrapper runs the required check automatically. If the shortcuts are
-correct but WeType is unselected, or its selected state drops during the
-5-second confirmation, the wrapper exits nonzero. It does not treat a one-shot
-`TISSelectInputSource` result as recovery because that state can be transient.
-Keep ABC, remove and re-add WeType in System Settings, explicitly select it,
-then rerun the check. To recheck an existing installation, run it directly as
+correct but WeType is unselected, duplicated, missing, or drops during the
+5-second confirmation, `assist_tis_check.sh` opens Keyboard settings and guides
+the source refresh. It waits for you to remove and re-add WeType, select it,
+then reruns the full check. A one-shot `TISSelectInputSource` result is not
+accepted as recovery. To recheck an existing installation, run it directly as
 the logged-in user:
 
 ```bash
 /bin/bash scripts/check_after_color_change.sh
 ```
+
+To run the guided TIS recovery on an existing installation:
+
+```bash
+wetype-theme tis-check
+```
+
+This command checks shortcut bindings and live TIS independently of the
+installed theme-patch verifier. Use `wetype-theme status` for the complete
+bundle, signature, patch, and input-source check.
 
 It verifies the installed signature and theme, Control-Space/Control-Option-Space
 bindings, and exactly one WeType Pinyin TIS row with `enabled=true` and

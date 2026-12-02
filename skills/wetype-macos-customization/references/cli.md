@@ -39,6 +39,7 @@ wetype-theme build macBlue
 wetype-theme cache-all
 wetype-theme apply macBlue
 wetype-theme status
+wetype-theme tis-check
 wetype-theme doctor
 ```
 
@@ -55,6 +56,11 @@ not open TextEdit. Each cached theme occupies one signed app bundle under
 The post-install check requires one enabled and selected WeType Pinyin TIS row
 on two reads five seconds apart. A one-shot TIS selection is not treated as
 recovery because the selected flag can revert. If this check fails while both
-shortcuts are correct, the installer exits nonzero and the theme change is not
-complete. Retain ABC, remove and re-add WeType in System Settings, explicitly
-select it, then run `wetype-theme status`.
+shortcuts are correct, `apply` opens Keyboard settings and waits while you
+refresh the source, then reruns the full check. `wetype-theme tis-check` runs
+the same guided flow on an existing installation. Retain ABC, remove WeType
+entries, add Simplified Chinese > WeType once, finish the editor, and select it
+from the input menu. Shortcut-binding failures are reported without changing
+those bindings. `tis-check` reads the live input-source state independently of
+the installed theme-patch verifier, so it remains useful when a legacy bundle
+fails theme verification.

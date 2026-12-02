@@ -28,11 +28,13 @@ Usage:
   wetype-theme cache-all
   wetype-theme apply THEME
   wetype-theme status
+  wetype-theme tis-check
 
 Themes: macBlue, rosePink, wechatGreen
 
 Configure once with an untouched official WeType.app. Then `wetype-theme apply macBlue`
-builds, signs, installs, and runs the post-color input-source checks.
+builds, signs, installs, and checks TIS. If TIS needs a source refresh, it opens
+Keyboard settings and guides you through re-adding WeType before it can succeed.
 Administrator authentication is requested by sudo in the Terminal.
 USAGE
 }
@@ -388,6 +390,10 @@ case "$cmd" in
         ;;
     status)
         /bin/bash "$script_dir/check_after_color_change.sh" "$installed_bundle"
+        ;;
+    tis-check)
+        [[ $# -eq 0 ]] || fail "tis-check takes no arguments"
+        /bin/bash "$script_dir/assist_tis_check.sh" "$installed_bundle"
         ;;
     *)
         usage >&2

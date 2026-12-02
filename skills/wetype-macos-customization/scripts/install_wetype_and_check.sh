@@ -23,26 +23,4 @@ fi
 /usr/bin/sudo /bin/bash "$script_dir/install_wetype.sh" \
     "$source_bundle" "$installed_bundle" "$backup_dir"
 
-if check_output=$(/bin/bash "$script_dir/check_after_color_change.sh" "$installed_bundle" 2>&1); then
-    printf '%s\n' "$check_output"
-    exit 0
-else
-    check_status=$?
-fi
-printf '%s\n' "$check_output"
-
-selection_failure=false
-if [[ "$check_output" == *"WeType Pinyin must be enabled and selected after a color change"* \
-    || "$check_output" == *"WeType Pinyin selection did not remain stable for 5 seconds"* ]]; then
-    selection_failure=true
-fi
-
-if [[ "$check_output" == *"Control-Space previous input source: enabled"* \
-    && "$check_output" == *"Control-Option-Space next input source: enabled"* \
-    && "$selection_failure" == true ]]; then
-    echo "Post-install TIS verification failed; this theme change is not complete." >&2
-    echo "A one-shot TISSelectInputSource result is not accepted as recovery." >&2
-    echo "Keep ABC, remove the WeType row in System Settings, add Simplified Chinese > WeType again, finish, explicitly select WeType, then rerun check_after_color_change.sh." >&2
-fi
-
-exit "$check_status"
+/bin/bash "$script_dir/assist_tis_check.sh" --post-install "$installed_bundle"
