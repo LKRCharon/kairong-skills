@@ -40,17 +40,21 @@ wetype-theme cache-all
 wetype-theme apply macBlue
 wetype-theme status
 wetype-theme tis-check
+wetype-theme settings-check
 wetype-theme doctor
 ```
 
-`build` creates and verifies a signed candidate without installing it, then
-caches it. `cache-all` prepares all three themes. The cache key includes hashes
+`build` creates and checks the source, patch bytes, and signature of a signed
+candidate without launching Settings or installing it, then caches it.
+`cache-all` prepares all three themes. The cache key includes hashes
 of the official source files, the patch/build/sign/verify profile, the theme,
 and the signing identity. A changed WeType source or patch profile produces a
-new cache entry. `apply` revalidates and reuses a matching candidate, installs
-it with a dated backup, and runs the post-color checker. `sudo` prompts in the
-terminal; never pass the password as an argument. A routine color change does
-not open TextEdit. Each cached theme occupies one signed app bundle under
+new cache entry. `apply` revalidates and reuses a matching candidate, checks
+the candidate Settings process for six seconds, installs with a dated backup,
+then checks the installed signature, TIS, shortcuts, and Settings startup.
+The hidden launch checks stop only the new processes they start. `sudo` prompts
+in the terminal; never pass the password as an argument. A routine color change
+does not open TextEdit. Each cached theme occupies one signed app bundle under
 `WORK_DIR/cli-cache`; `cache-all` prepares all three and uses more disk space.
 
 The post-install check requires one enabled and selected WeType Pinyin TIS row
@@ -63,4 +67,7 @@ entries, add Simplified Chinese > WeType once, finish the editor, and select it
 from the input menu. Shortcut-binding failures are reported without changing
 those bindings. `tis-check` reads the live input-source state independently of
 the installed theme-patch verifier, so it remains useful when a legacy bundle
-fails theme verification.
+fails theme verification. `wetype-theme settings-check` independently checks
+whether the signed installed Settings process survives startup. Process
+survival does not confirm that a window is visible or that its colors render
+correctly; physical Control-Space switching is also a separate check.

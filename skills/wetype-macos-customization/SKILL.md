@@ -2,7 +2,7 @@
 name: wetype-macos-customization
 description: Customize and troubleshoot WeType on macOS, including a cached local CLI for selectable macBlue, rosePink, and wechatGreen themes on builds 657, 684, 689, and 697, guarded patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
 metadata:
-  version: "0.3.13"
+  version: "0.3.14"
 ---
 
 # WeType macOS customization
@@ -19,8 +19,8 @@ the skill version and its bundled patch profiles:
 
 | Skill version | WeType version | Support level |
 | --- | --- | --- |
-| v0.3.13 | 2.2.3 (657), 3.0.1 (684), 3.0.2 (689), and 3.0.3 (697) | Local CLI caches verified signed themes by source, patch profile, and signing identity; stable post-color TIS checks and guided source recovery. Build 697 also patches the decoded Dart snapshot color fields. |
-| v0.3.13 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
+| v0.3.14 | 2.2.3 (657), 3.0.1 (684), 3.0.2 (689), and 3.0.3 (697) | Local CLI caches signed themes, checks Settings startup and stable TIS selection, and guides source recovery. Build 697 also patches decoded Dart snapshot colors. |
+| v0.3.14 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
 
 A later WeType build may retain enough of the same layout for this workflow to
 apply, but native offsets, Flutter AOT instructions, asset records, signing
@@ -60,6 +60,8 @@ Load the references that match the task:
   failures, cross-app failures, and rollback.
 - `references/deep-customization.md`: how to add a customization or adapt a
   later build while keeping patches guarded and reproducible.
+- `references/version-adaptation-and-acceptance.md`: compare prior evidence,
+  identify encodings, and record independent startup, rendering, and input gates.
 - `references/theme-picker.html`: offline visual comparison of the three
   palettes and their separate surface gradients.
 - `references/cli.md`: one-time CLI setup, direct theme commands, and recovery
@@ -70,6 +72,8 @@ Load the references that match the task:
   of the installed theme-patch verifier.
 - `scripts/aot_snapshot_colors.pl`: patches and verifies six decoded Dart color
   values on build 697 and guards the original values on older builds.
+- `scripts/check_settings_launch.sh`: starts and stops its own hidden Settings
+  instance to detect immediate startup failures.
 - `references/runtime-theme.md`: findings on built-in runtime color controls
   and the limits of changing a running WeType process.
 - `Contribution.md`: required color extraction, profile, patch, and validation
@@ -105,9 +109,10 @@ wetype-theme apply macBlue
 
 The command reuses a verified signed cache when available. On a cache miss, it
 builds from the verified official source, signs and verifies the candidate,
-then stores it for later switches. Installation requests administrator
-authentication and checks the installed signature, shortcut bindings, and TIS
-state. If TIS registration needs refreshing, the CLI opens Keyboard settings,
+then stores it for later switches. Before installation the wrapper checks the
+signed candidate's Settings startup; afterward it checks the installed
+signature, shortcut bindings, TIS state, and Settings startup. Installation
+requests administrator authentication. If TIS registration needs refreshing, the CLI opens Keyboard settings,
 waits for the source refresh, and reruns the full check. It does not open
 TextEdit. Read `references/cli.md` for options and behavior.
 
@@ -243,7 +248,10 @@ bytes, both Flutter slices, `Assets.car`, the connect icon, FinderSync, and a
 valid deep signature. A successful build is not yet an installed result.
 When adding a new build or changing the Settings AOT patch, launch the signed
 candidate's Settings app and inspect the affected controls and Appearance
-preview. A valid signature and byte checks do not prove the window renders.
+preview. Compare the previous profile's source **and target** bytes and the
+actual encoding before reusing a mapping. Follow
+`references/version-adaptation-and-acceptance.md`; a signature, byte checks,
+and a live process do not prove that the window renders correctly.
 
 ### 6. Install and enable from Terminal
 
@@ -254,8 +262,9 @@ Install only the verified custom bundle, using the user's Terminal:
   "$CUSTOM" "/Library/Input Methods/WeType.app" "$BACKUPS"
 ```
 
-The wrapper requests administrator authentication for the install, then runs
-`check_after_color_change.sh` as the logged-in user. The installer creates and
+The wrapper checks candidate Settings startup, requests administrator
+authentication for the install, then runs `check_after_color_change.sh` and a
+separate installed Settings startup check as the logged-in user. The installer creates and
 verifies a dated backup, stages and verifies the new bundle, restores
 `root:wheel`, replaces the app, and restarts input-method processes. It does
 not require a full computer reboot. Use this wrapper for every color change.
@@ -279,8 +288,10 @@ wetype-theme tis-check
 ```
 
 This command checks shortcut bindings and live TIS independently of the
-installed theme-patch verifier. Use `wetype-theme status` for the complete
-bundle, signature, patch, and input-source check.
+installed theme-patch verifier. Use `wetype-theme status` for the bundle,
+signature, patch, and input-source check. Use `wetype-theme settings-check`
+to check Settings startup separately. Neither command verifies visible colors
+or physical Control-Space switching.
 
 It verifies the installed signature and theme, Control-Space/Control-Option-Space
 bindings, and exactly one WeType Pinyin TIS row with `enabled=true` and
@@ -288,8 +299,12 @@ bindings, and exactly one WeType Pinyin TIS row with `enabled=true` and
 bindings in System Settings. When the bindings are correct but WeType is not
 selected or does not stay selected, keep ABC, remove and re-add the single
 WeType row, finish the editor, explicitly select WeType, then rerun the check.
-Do not report the theme change as complete until this check passes. Do not open
-TextEdit just to confirm a routine color change.
+Do not report the theme change as complete until this check and the wrapper's
+installed Settings startup check pass. For a new build or changed Settings
+patch, report the actual observed colors separately. TIS and process survival
+do not prove physical Control-Space switching; for a new installed build, ask
+the user to confirm both switch directions in their current context. Do not
+open TextEdit just to confirm a routine color change.
 
 ### 7. Optional input compatibility check
 

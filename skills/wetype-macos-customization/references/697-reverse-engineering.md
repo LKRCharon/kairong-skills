@@ -150,10 +150,9 @@ Its signing target tree and official entitlements match build 689. TIS on the
 updated official install reported one WeType Pinyin row with enabled=true and
 selected=true on two reads five seconds apart.
 
-On 2026-12-08, the macBlue CLI build passed the 697 patch verifier for both
-architectures, including native and Flutter AOT idempotence, the Assets.car
-records, SVG counts, and the connect icon. Apple Development signing and deep
-signature verification also passed. Installation still requires the operator
-to run wetype-theme apply macBlue and authenticate in Terminal. Afterward, the
-post-color TIS check must pass and the operator must confirm physical
-Control-Space switching in both directions.
+On 2026-12-08, the recovery build with unchanged snapshot bytes was installed,
+passed the post-color TIS check, and opened Settings; its Settings controls
+remained green. A later candidate with correctly encoded snapshot colors was
+signed and checked on both architectures, with the affected ARM64 Settings
+surfaces inspected as described above. Its installation and physical
+Control-Space confirmation must be recorded separately when completed.

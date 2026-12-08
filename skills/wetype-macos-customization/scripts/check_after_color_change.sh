@@ -35,6 +35,8 @@ case "$build" in
 esac
 if ! verifier_output=$(/bin/bash "${verifier[@]}" 2>&1); then
     printf '%s\n' "$verifier_output" >&2
+    echo "Installed patch verification failed; shortcut and TIS checks were not run." >&2
+    echo "An older recovery bundle may not match the current profile. Run wetype-theme tis-check to diagnose input sources independently." >&2
     exit 1
 fi
 echo "Patch verification: passed"
@@ -45,4 +47,5 @@ if ! input_state_output=$(/bin/bash "$script_dir/check_input_source_state.sh" 2>
 fi
 printf '%s\n' "$input_state_output"
 
-echo "Post-color-change check passed. No TextEdit typing test is required for a routine color update."
+echo "Signature, patch, shortcut-binding and TIS checks passed."
+echo "This status check did not launch Settings or test visual rendering or physical Control-Space."

@@ -68,6 +68,19 @@ sub dart_signed_color {
     return pack('C*', @out);
 }
 
+# Independent known values include the historically working 684 macBlue
+# target. Fail before touching a file if a later refactor changes the codec.
+for my $fixture (
+    ['#23C891', undef, '11110fb9'],
+    ['#007AFF', 4, '7f7501b8'],
+    ['#D92D70', 4, '705a64be'],
+    ['#FFF0F5', 4, '75617fbf'],
+) {
+    my ($color, $width, $expected) = @$fixture;
+    die "Dart color encoding self-check failed for $color\n"
+        unless unpack('H*', dart_signed_color($color, $width)) eq $expected;
+}
+
 open my $fh, $mode eq 'patch' ? '+<:raw' : '<:raw', $path
     or die "$path: $!\n";
 local $/;

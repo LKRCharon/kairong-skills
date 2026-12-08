@@ -158,7 +158,7 @@ Kairong Artifact Skills
 - `web-frontend-aesthetic`: build frontend pages and prototypes with distinct visual direction.
 - `cs-resume-builder`: turn profile notes and project records into professional Chinese and English resumes.
 - `anti-ai-writing-style`: audit and rewrite Chinese or English prose while preserving factual claims and the writer's voice; covers formulaic patterns, false positives, and context-sensitive return modes.
-- `wetype-macos-customization`: use the local `wetype-theme` CLI to cache, install, and verify selectable macBlue, rosePink, and wechatGreen themes for WeType builds 657, 684, 689, and 697, with an offline palette preview, input-source recovery, and rollback. Build 697 also themes the Flutter Settings controls and selected `1 微信` preview; the comparable snapshot fields remain unchanged on older builds.
+- `wetype-macos-customization`: use the local `wetype-theme` CLI to cache and install macBlue, rosePink, and wechatGreen themes for WeType builds 657, 684, 689, and 697, with Settings startup checks, input-source recovery, and rollback. Build 697 also themes the Flutter Settings controls and selected `1 微信` preview; the comparable snapshot fields remain unchanged on older builds.
 
 ## Repository Layout
 

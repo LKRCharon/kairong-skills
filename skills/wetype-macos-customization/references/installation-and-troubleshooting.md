@@ -22,7 +22,11 @@ shell:
   "$CUSTOM" "/Library/Input Methods/WeType.app" "$BACKUPS"
 ```
 
-The installer should:
+The wrapper verifies the candidate and checks Settings startup before calling
+the internal privileged installer. Calling the internal installer directly
+without the wrapper is rejected to avoid accidentally skipping the post-install
+gates; its marker is a workflow guard, not an authentication mechanism. The
+installer should:
 
 1. Require root and reject an unsigned source.
 2. Copy the installed bundle to a dated backup.
@@ -39,6 +43,11 @@ apart. A one-shot `TISSelectInputSource` result is not accepted as recovery.
 If the selected state is missing, duplicated, or unstable, the guided helper
 opens Keyboard settings, waits for a remove/re-add and explicit selection, then
 reruns the full check. If there is no interactive terminal, it exits nonzero.
+The wrapper then launches its own hidden installed Settings instance and checks
+that it remains alive for six seconds. A pre-install failure prevents
+replacement; a post-install failure returns nonzero and the printed backup
+path remains available. A surviving process alone does not establish that its
+window displays or that the colors are correct.
 To recheck an existing installation without opening settings, run the checker:
 
 ```bash
@@ -48,7 +57,9 @@ To recheck an existing installation without opening settings, run the checker:
 It verifies the installed signature and theme, the saved Control-Space and
 Control-Option-Space bindings, and exactly one WeType Pinyin row with
 `enabled=true` and `selected=true` on two reads five seconds apart. A routine
-color change does not require a TextEdit typing test.
+color change does not require a TextEdit typing test. It does not launch
+Settings or test physical key presses; run `wetype-theme settings-check` for
+the separate startup check.
 
 It should not delete WeType dictionaries, `~/Library/Application Support`, or
 `~/Library/Caches` as part of a normal install.
@@ -84,8 +95,8 @@ Inspect the actual TIS registry with:
 ```
 
 The app is lazy-started. No `WeType` process while another input source is
-selected is normal; it is not proof of a stale process. The post-color check
-is the routine completion gate. `enabled=true` / `selected=true` still does
+selected is normal; it is not proof of a stale process. The wrapper's TIS and
+Settings startup checks are the routine completion gates. `enabled=true` / `selected=true` still does
 not prove that the menu lists WeType or that a physical shortcut works; only
 run text-entry or host tests when one of those behaviors is in question.
 

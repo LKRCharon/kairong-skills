@@ -29,6 +29,7 @@ Usage:
   wetype-theme apply THEME
   wetype-theme status
   wetype-theme tis-check
+  wetype-theme settings-check
 
 Themes: macBlue, rosePink, wechatGreen
 
@@ -370,7 +371,8 @@ case "$cmd" in
     build)
         validate_theme "$@"
         prepare_candidate "$1"
-        echo "Verified signed candidate ready: $candidate_bundle"
+        echo "Signed candidate ready (source, patch bytes and signature checked): $candidate_bundle"
+        echo "Settings startup, visual rendering, TIS and physical switching were not checked by build."
         ;;
     cache-all)
         [[ $# -eq 0 ]] || fail "cache-all does not take arguments"
@@ -387,7 +389,8 @@ case "$cmd" in
         prepare_candidate "$1"
         /bin/bash "$script_dir/install_wetype_and_check.sh" \
             "$candidate_bundle" "$installed_bundle" "$backup_dir"
-        echo "Applied and checked WeType theme: $1"
+        echo "Installed WeType theme: $1 (signature, patch, Settings startup, shortcut and TIS checks passed)."
+        echo "Visual rendering and physical Control-Space switching require separate confirmation."
         ;;
     status)
         /bin/bash "$script_dir/check_after_color_change.sh" "$installed_bundle"
@@ -395,6 +398,10 @@ case "$cmd" in
     tis-check)
         [[ $# -eq 0 ]] || fail "tis-check takes no arguments"
         /bin/bash "$script_dir/assist_tis_check.sh" "$installed_bundle"
+        ;;
+    settings-check)
+        [[ $# -eq 0 ]] || fail "settings-check takes no arguments"
+        /bin/bash "$script_dir/check_settings_launch.sh" "$installed_bundle"
         ;;
     *)
         usage >&2

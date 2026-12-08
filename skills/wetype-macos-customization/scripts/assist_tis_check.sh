@@ -22,7 +22,7 @@ fi
 if check_output=$(/bin/bash "$checker" "$bundle" 2>&1); then
     printf '%s\n' "$check_output"
     if [[ "$mode" == "post-install" ]]; then
-        echo "TIS recovery and post-color checks passed."
+        echo "Signature, patch, shortcut-binding and TIS checks passed."
     else
         echo "TIS and shortcut checks passed."
     fi
@@ -68,7 +68,7 @@ fi
 if check_output=$(/bin/bash "$checker" "$bundle" 2>&1); then
     printf '%s\n' "$check_output"
     if [[ "$mode" == "post-install" ]]; then
-        echo "TIS recovery and post-color checks passed."
+        echo "Signature, patch, shortcut-binding and TIS checks passed."
     else
         echo "TIS recovery and shortcut checks passed."
     fi

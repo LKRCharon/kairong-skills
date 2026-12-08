@@ -5,10 +5,11 @@ set -euo pipefail
 source_bundle="${1:-}"
 installed_bundle="${2:-/Library/Input Methods/WeType.app}"
 backup_dir="${3:-}"
+wrapper_marker="${4:-}"
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 
-if [[ -z "$source_bundle" ]]; then
-    echo "usage: sudo $0 SIGNED_BUNDLE [INSTALLED_BUNDLE] [BACKUP_DIR]" >&2
+if [[ -z "$source_bundle" || "$wrapper_marker" != "--from-checked-wrapper" || $# -ne 4 ]]; then
+    echo "Use install_wetype_and_check.sh as the logged-in user; it verifies Settings startup and TIS around installation." >&2
     exit 2
 fi
 if [[ "$(id -u)" -ne 0 ]]; then
@@ -52,6 +53,7 @@ fi
 
 /usr/bin/ditto "$installed_bundle" "$backup_bundle"
 /usr/bin/codesign --verify --deep --strict "$backup_bundle"
+echo "Verified rollback backup: $backup_bundle"
 
 tmp_root=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/wetype${build_version}-install.XXXXXX")
 staging="$tmp_root/WeType.app"
@@ -74,7 +76,4 @@ trap cleanup EXIT
 /usr/bin/pkill -x TextInputMenuAgent 2>/dev/null || true
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$installed_bundle"
 echo "Replaced the WeType bundle with $short_version ($build_version)."
-echo "The install is not complete until install_wetype_and_check.sh passes its post-color TIS checks."
-echo "Verified rollback backup: $backup_bundle"
-echo "If not using install_wetype_and_check.sh, run as the logged-in user, without sudo:"
-echo "/bin/bash \"$script_dir/check_after_color_change.sh\""
+echo "The install is not complete until install_wetype_and_check.sh passes its post-install checks."

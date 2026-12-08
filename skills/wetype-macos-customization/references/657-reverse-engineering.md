@@ -214,7 +214,7 @@ scripts/patch_wetype_657_svg.pl
 scripts/patch_wetype_657_connect_icon.m
 scripts/sign_wetype_657.sh
 scripts/verify_wetype_657.sh
-scripts/install_wetype.sh
+scripts/install_wetype_and_check.sh
 scripts/diagnose_tis.sh
 ```
 
