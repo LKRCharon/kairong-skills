@@ -29,7 +29,7 @@
 
 候选窗主题主色应在 `nativeCandidate`、`namedColors.candidate` 与 `appearanceSelectedBackground` 之间保持一致。若某个官方表面确实使用不同颜色，应在配置说明及参考文档中写明依据。
 
-`appearanceSelectedBackground` 和 `appearanceSelectedBackgroundDark` 是主题设计值。当前构建器不会把它们写入 Flutter AOT 快照；这些快照是序列化 Dart 对象数据，不能按 ARGB 字节直接替换。只有完成对象格式逆向、两架构验证、设置页启动和实际渲染验证后，才可重新启用该表面的补丁。
+`appearanceSelectedBackground` 和 `appearanceSelectedBackgroundDark` 是主题设计值。697 的构建器会通过 `aot_snapshot_colors.pl` 将设置页的六个颜色值编码为 Dart 有符号变长整数，并保留原始记录宽度。`settingsAccentDark` 单独定义设置页深色档。不能把 ARGB 原始字节直接写入快照；657、684、689 的同类记录暂时保持原值，只有完成对应版本的启动和实际渲染验证后才能启用。
 
 ## 3. 使用预览器
 
@@ -48,7 +48,7 @@
 
 ## 5. 验证与提交
 
-在官方包副本上构建，不触碰安装路径。分别验证 arm64 和 x86_64、资源计数、补丁幂等性、签名与版本清单。每次改色并安装后，使用 `scripts/install_wetype_and_check.sh`；它会在安装后以登录用户身份核对签名、快捷键绑定，以及唯一 WeType Pinyin TIS 行的 `enabled=true` 和 `selected=true`，并要求该状态在相隔 5 秒的两次读取中保持一致。若输入源缺失、重复、未选中或状态不稳定，命令会打开键盘设置并引导移除重加，完成后自动复查；复查未通过时必须返回失败，不得报告改色完成。已有安装也可运行 `wetype-theme tis-check` 完成同一引导流程。
+在官方包副本上构建，不触碰安装路径。分别验证 arm64 和 x86_64、资源计数、补丁幂等性、签名与版本清单。新增构建或修改设置页 AOT 补丁时，还要启动已签名候选包的设置页，检查相关控件和外观示例实际显示；签名、字节校验和进程存活不能替代界面检查。每次改色并安装后，使用 `scripts/install_wetype_and_check.sh`；它会在安装后以登录用户身份核对签名、快捷键绑定，以及唯一 WeType Pinyin TIS 行的 `enabled=true` 和 `selected=true`，并要求该状态在相隔 5 秒的两次读取中保持一致。若输入源缺失、重复、未选中或状态不稳定，命令会打开键盘设置并引导移除重加，完成后自动复查；复查未通过时必须返回失败，不得报告改色完成。已有安装也可运行 `wetype-theme tis-check` 完成同一引导流程。
 
 普通改色不要求打开 TextEdit。只有实际切换、输入或特定宿主兼容性出现问题时，才进入 TextEdit、Edge 或目标应用测试。
 

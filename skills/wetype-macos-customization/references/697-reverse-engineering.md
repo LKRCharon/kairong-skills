@@ -78,17 +78,37 @@ Every instruction is checked against its original source encoding before patch.
 | multi-device gradient 3 start | 0x32b28c / 0x32b294 | 0x35830b / 0x358312 |
 | phone download gradient 1 | 0x330ddc / 0x330de4 | 0x35e434 / 0x35e43b |
 
-## Flutter AOT snapshot diagnosis
+## Flutter AOT snapshot colors
 
-The earlier six-record map was withdrawn. These offsets are in serialized
-Dart AOT snapshot data, not a raw ARGB table. On 2026-12-08, changing only the
-ARM64 root record at thin-file offset `0x522b6d` from `11110fb9c0` to the
-macBlue bytes caused the diagnostic `WeTypeSettings` process to crash with
-`EXC_BAD_ACCESS`. A signed diagnostic copy with all six records restored to
-the official bytes remained running. This isolates the settings crash to the
-snapshot rewrite path; no snapshot record is patched by v0.3.12. The selected
-item background remains unpatched until its Dart object representation is
-identified and its rendered result is checked.
+The 697 Flutter engine identifies itself as Dart 3.3.4. The values below are
+signed 32-bit ARGB colors sign-extended to 64 bits and serialized using Dart's
+signed 7-bit variable-length integer encoding. The bytes immediately following
+each value are a separate `c0` serialized value and must be preserved. Dart's
+[`BaseWriteStream::Write`](https://github.com/dart-lang/sdk/blob/3.3.4/runtime/vm/datastream.h)
+and `ReadStream::Read` define the encoding. The patcher retains the original
+record width, using sign-extension chunks when a target's shortest encoding
+would be shorter.
+
+| Source color | ARM64 thin offset | x86_64 thin offset | Theme role |
+| --- | --- | --- | --- |
+| `#23C891` | `0x522b6d` | `0x561032` | `settingsAccent` |
+| `#00A86F` | `0x522b72` | `0x561037` | `settingsAccentDark` |
+| `#00B176` | `0x522b81` | `0x561046` | `appearanceSelectedBackground` |
+| `#00D48E` | `0x522a56` | `0x560f1b` | `appearanceSelectedBackgroundDark` |
+| `#16AC66` | `0x522aa0` | `0x560f65` | `namedColors.candidateAlt` |
+| `#E8F7F0` | `0x522b86` | `0x56104b` | `paleBackground` |
+
+For example, `#00B176` is `766202b8`; macBlue `#007AFF` is
+`7f7501b8`. These are encoded values, not little-endian ARGB. A previous
+raw-byte write at `0x522b6d` caused `EXC_BAD_ACCESS`; source and target bytes,
+architecture, adjacent `c0`, and encoded length are now guarded before any
+write. The verifier checks the theme-specific result on both slices.
+
+A signed macBlue diagnostic Settings app opened on ARM64 with blue sidebar,
+switches, checkboxes, and `1 微信` preview. A signed rosePink candidate also
+opened with matching controls and preview; the macBlue x86_64 Settings process
+launched under Rosetta. These observations cover those displayed pages on this
+Mac, not every possible Settings page or a physical Intel Mac.
 
 ## Assets.car color records
 

@@ -207,7 +207,7 @@ profile_fingerprint() {
         -name 'sign_wetype_*.sh' -o \
         -name 'verify_wetype_*.sh' -o \
         -name 'verify_official_wetype.sh' -o \
-        -name 'verify_aot_snapshot.pl' -o \
+        -name 'aot_snapshot_colors.pl' -o \
         -name 'patch_wetype_*' -o \
         -name 'verify_connect_icon.m' -o \
         -name 'theme_query.pl' -o \

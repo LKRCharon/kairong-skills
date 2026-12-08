@@ -23,6 +23,7 @@ window.WETYPE_THEME_PRESETS = {
     "toolbarPreview": ["#5AC8FA", "#0A84FF", "#007AFF", "#0051D5"],
     "settingsLight": "#64D2FF",
     "settingsAccent": "#007AFF",
+    "settingsAccentDark": "#0051D5",
     "settingsButton": "#0A84FF",
     "paleBackground": "#EAF3FF",
     "namedColors": {
@@ -65,6 +66,7 @@ window.WETYPE_THEME_PRESETS = {
     "toolbarPreview": ["#FF9FC4", "#F46D9C", "#D92D70", "#B71D56"],
     "settingsLight": "#FFA9CA",
     "settingsAccent": "#D92D70",
+    "settingsAccentDark": "#B71D56",
     "settingsButton": "#F46D9C",
     "paleBackground": "#FFF0F5",
     "namedColors": {
@@ -107,6 +109,7 @@ window.WETYPE_THEME_PRESETS = {
     "toolbarPreview": ["#6AFFCD", "#23C891", "#6AFF8B", "#58C823"],
     "settingsLight": "#2AE59F",
     "settingsAccent": "#23C891",
+    "settingsAccentDark": "#00A86F",
     "settingsButton": "#1AC785",
     "paleBackground": "#E8F7F0",
     "namedColors": {

@@ -2,7 +2,7 @@
 name: wetype-macos-customization
 description: Customize and troubleshoot WeType on macOS, including a cached local CLI for selectable macBlue, rosePink, and wechatGreen themes on builds 657, 684, 689, and 697, guarded patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
 metadata:
-  version: "0.3.12"
+  version: "0.3.13"
 ---
 
 # WeType macOS customization
@@ -19,8 +19,8 @@ the skill version and its bundled patch profiles:
 
 | Skill version | WeType version | Support level |
 | --- | --- | --- |
-| v0.3.12 | 2.2.3 (657), 3.0.1 (684), 3.0.2 (689), and 3.0.3 (697) | Local CLI caches verified signed themes by source, patch profile, and signing identity; stable post-color TIS checks and guided source recovery. |
-| v0.3.12 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
+| v0.3.13 | 2.2.3 (657), 3.0.1 (684), 3.0.2 (689), and 3.0.3 (697) | Local CLI caches verified signed themes by source, patch profile, and signing identity; stable post-color TIS checks and guided source recovery. Build 697 also patches the decoded Dart snapshot color fields. |
+| v0.3.13 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
 
 A later WeType build may retain enough of the same layout for this workflow to
 apply, but native offsets, Flutter AOT instructions, asset records, signing
@@ -68,8 +68,8 @@ Load the references that match the task:
   post-color recheck when TIS registration is missing or unstable.
 - `scripts/check_input_source_state.sh`: live shortcut and TIS checks independent
   of the installed theme-patch verifier.
-- `scripts/verify_aot_snapshot.pl`: rejects any change to the serialized Flutter
-  snapshot records for supported builds.
+- `scripts/aot_snapshot_colors.pl`: patches and verifies six decoded Dart color
+  values on build 697 and guards the original values on older builds.
 - `references/runtime-theme.md`: findings on built-in runtime color controls
   and the limits of changing a running WeType process.
 - `Contribution.md`: required color extraction, profile, patch, and validation
@@ -78,9 +78,10 @@ Load the references that match the task:
 For the Appearance settings preview, use the theme's
 `appearanceSelectedBackground` as the selected candidate fill. Keep it tied to
 `nativeCandidate`; do not substitute the first, lightest gradient stop.
-This is a design token for the preview. Current builders leave Flutter's
-serialized Dart AOT snapshot untouched: a prior raw-byte rewrite crashed the
-WeType Settings process during startup. Do not patch snapshot bytes as ARGB.
+On build 697, the builder encodes this color and the related settings accents
+as Dart signed variable-length integers. Prior raw ARGB writes crashed the
+Settings app. Builds 657, 684, and 689 retain the original snapshot fields
+until the new encoding has also been validated in those versions.
 
 ## Canonical workflow
 
@@ -240,6 +241,9 @@ preserve the appropriate entitlements for each nested target.
 Verification must cover version, both main architectures, native voice/V-menu
 bytes, both Flutter slices, `Assets.car`, the connect icon, FinderSync, and a
 valid deep signature. A successful build is not yet an installed result.
+When adding a new build or changing the Settings AOT patch, launch the signed
+candidate's Settings app and inspect the affected controls and Appearance
+preview. A valid signature and byte checks do not prove the window renders.
 
 ### 6. Install and enable from Terminal
 
@@ -303,15 +307,17 @@ Start with the surface map rather than guessing where a green pixel came from:
 | Candidate selected background | native ARM64/x86_64 plus `Assets.car` | patch main thin slices and named color records |
 | Native voice ripple | `Contents/MacOS/WeType` | patch normalized floating-point channel constants in both slices |
 | Appearance `ExampleBox` | Flutter `App.framework` AOT | patch four instruction groups per architecture |
+| Settings selected controls and Appearance candidate fill (697) | Flutter `App.framework` serialized Dart colors | use `aot_snapshot_colors.pl` and preserve each record's byte width |
 | Common/multi-device/phone buttons | Flutter `App.framework` AOT | patch their separate start/end groups |
 | Settings SVG icon | Flutter assets | guarded literal replacement |
 | Settings connect computer/phone icon | Flutter PNG asset | preserve alpha, recolor non-transparent pixels |
 | Other settings pages | inspect owning Flutter/native layer first | do not inherit an older build's offsets or verification claims |
 
-Flutter AOT gradient instructions can be patched with per-build byte guards.
-Serialized Dart snapshot data is not a raw color table; the selected-item
-background remains an unpatched runtime surface until its typed object and
-serialization are understood and a Settings launch has been verified.
+Flutter AOT gradient instructions and the decoded 697 snapshot colors have
+separate per-build guards. The snapshot is serialized data, not a raw ARGB
+table. Use the Dart 3.3.4 signed integer encoding and preserve the following
+byte; a raw ARGB replacement can crash Settings. Launch and inspect Settings
+when validating any new build or snapshot profile.
 
 For any new surface:
 

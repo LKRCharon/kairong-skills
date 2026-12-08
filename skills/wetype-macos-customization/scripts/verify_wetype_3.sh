@@ -63,8 +63,8 @@ app_x86="$tmp_dir/app-x86_64"
 /usr/bin/lipo -thin arm64 -output "$app_arm" "$app_framework"
 /usr/bin/lipo -thin x86_64 -output "$app_x86" "$app_framework"
 
-/usr/bin/perl "$script_dir/verify_aot_snapshot.pl" "$build" arm64 "$app_arm"
-/usr/bin/perl "$script_dir/verify_aot_snapshot.pl" "$build" x86_64 "$app_x86"
+/usr/bin/perl "$script_dir/aot_snapshot_colors.pl" verify "$build" arm64 "$app_arm" "$theme"
+/usr/bin/perl "$script_dir/aot_snapshot_colors.pl" verify "$build" x86_64 "$app_x86" "$theme"
 
 assert_idempotent() {
     local label="$1"

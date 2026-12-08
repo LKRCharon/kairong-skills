@@ -80,6 +80,8 @@ app_x86="$tmp_root/app-x86_64"
 app_universal="$tmp_root/app-universal"
 /usr/bin/lipo -thin arm64 -output "$app_arm" "$app_framework"
 /usr/bin/lipo -thin x86_64 -output "$app_x86" "$app_framework"
+/usr/bin/perl "$script_dir/aot_snapshot_colors.pl" patch "$build" arm64 "$app_arm" "$theme"
+/usr/bin/perl "$script_dir/aot_snapshot_colors.pl" patch "$build" x86_64 "$app_x86" "$theme"
 /usr/bin/perl "$script_dir/patch_wetype_684_colors.pl" arm64 "$app_arm" "$build" "$theme"
 /usr/bin/perl "$script_dir/patch_wetype_684_colors.pl" x86_64 "$app_x86" "$build" "$theme"
 /usr/bin/lipo "$app_framework" \

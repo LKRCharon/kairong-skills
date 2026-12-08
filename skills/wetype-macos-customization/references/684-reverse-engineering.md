@@ -91,7 +91,7 @@ at `0x76adbb` before jumping to the same initializer.
 The former six-record map in this region is withdrawn. Do not overwrite these
 bytes with raw ARGB values. The 697 profile's root-only rewrite caused the
 Settings app to crash at startup; see the diagnostic in
-[`697-reverse-engineering.md`](697-reverse-engineering.md#flutter-aot-snapshot-diagnosis).
+[`697-reverse-engineering.md`](697-reverse-engineering.md#flutter-aot-snapshot-colors).
 The 684 snapshot representation has not been independently decoded, so the
 selected-item background is left untouched until a typed patch is derived and
 the Settings app launch is verified.

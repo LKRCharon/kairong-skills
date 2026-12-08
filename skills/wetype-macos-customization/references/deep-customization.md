@@ -118,7 +118,10 @@ Use this low-level contract:
 6. Rebuild from the official copy rather than stacking patches on a prior
    custom output.
 7. Extend the verifier with the new expected value.
-8. Test the actual UI surface in at least TextEdit and one target host.
+8. Launch the signed Settings app and inspect the affected UI when changing a
+   Settings or AOT patch. Verify the post-install TIS checks after installing;
+   use TextEdit or another host only for a reported input problem or an
+   explicitly requested compatibility check.
 
 Never use `codesign --sign -`, binary-wide color substitution, unguarded
 offsets, or a patch that silently succeeds with an unknown old value.

@@ -47,6 +47,10 @@ sub _validate_theme {
         ) >= 3;
     die "$name: settingsAccent must match nativeAccent\n"
         unless $theme->{settingsAccent} eq $theme->{nativeAccent};
+    hex_rgb($theme->{settingsAccentDark});
+    hex_rgb($theme->{appearanceSelectedBackgroundDark});
+    hex_rgb($theme->{namedColors}{candidateAlt});
+    hex_rgb($theme->{paleBackground});
     for my $field (qw(appearance phonePreview toolbarPreview)) {
         die "$name: $field must contain four color stops\n"
             unless ref($theme->{$field}) eq 'ARRAY' && @{ $theme->{$field} } == 4;

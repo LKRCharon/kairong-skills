@@ -100,14 +100,12 @@ at `0x5a5c2b` before jumping to the same initializer.
 
 ## Flutter AOT snapshot
 
-An earlier profile listed six offsets in the serialized Dart AOT snapshot as
-raw ARGB records. That interpretation was wrong: the 697 root-only diagnostic
-rewrite to `#007AFF` caused `WeTypeSettings` to exit with `EXC_BAD_ACCESS`,
-while a signed copy with the snapshot bytes restored remained running. The
-patcher no longer writes any of these records. Do not reuse the retired 657
-offsets or derive replacement bytes from an ARGB color; the selected-item
-background needs a typed snapshot analysis and a launch check before it can be
-patched safely.
+An earlier profile wrote raw ARGB bytes to six serialized snapshot offsets.
+That encoding caused `WeTypeSettings` on 697 to crash. The 697 profile now
+uses the Dart signed variable-length integer representation and has been
+checked in its Settings UI. Build 657 keeps these snapshot values unchanged
+until the 657 runtime and rendered UI are separately validated. See the
+[697 snapshot diagnosis](697-reverse-engineering.md#flutter-aot-snapshot-colors).
 
 In 657 the toolbar accent formerly emitted as a separate `#1AC785` immediate
 triplet is loaded from the object pool. The color patcher keeps the object pool

@@ -16,6 +16,7 @@ The format follows a lightweight Keep a Changelog style. Repository tags should 
 
 ### Changed
 
+- Upgraded `wetype-macos-customization` to v0.3.13 with guarded Dart integer encoding for build 697's Settings accents, controls, and selected candidate preview. Signed macBlue and rosePink Settings copies opened and rendered the intended colors; the blue x86_64 process also launched under Rosetta.
 - Upgraded `wetype-macos-customization` to v0.3.12 after reproducing a WeType Settings `EXC_BAD_ACCESS` on build 697. The raw ARGB writes into serialized Dart AOT snapshot data are disabled, and verification now rejects changes to those source bytes. The Settings app opens after reinstall; the Appearance preview's selected `1 微信` background remains unpatched until its serialized object is decoded safely.
 - Upgraded `wetype-macos-customization` to v0.3.11 with a verified source profile for WeType 3.0.3 build 697.
 - Upgraded `wetype-macos-customization` to v0.3.10 with an independent TIS check and guided source recovery that opens Keyboard settings and reruns verification after the user refreshes the input source.
