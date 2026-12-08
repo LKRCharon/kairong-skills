@@ -69,6 +69,9 @@ app_x86="$tmp_dir/app-x86_64"
 /usr/bin/lipo -thin arm64 -output "$app_arm" "$app_framework"
 /usr/bin/lipo -thin x86_64 -output "$app_x86" "$app_framework"
 
+/usr/bin/perl "$script_dir/verify_aot_snapshot.pl" 657 arm64 "$app_arm"
+/usr/bin/perl "$script_dir/verify_aot_snapshot.pl" 657 x86_64 "$app_x86"
+
 assert_idempotent() {
     local label="$1"
     local original="$2"

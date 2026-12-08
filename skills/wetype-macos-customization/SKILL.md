@@ -1,8 +1,8 @@
 ---
 name: wetype-macos-customization
-description: Customize and troubleshoot WeType on macOS, including a cached local CLI for selectable macBlue, rosePink, and wechatGreen themes on builds 657, 684, and 689, guarded patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
+description: Customize and troubleshoot WeType on macOS, including a cached local CLI for selectable macBlue, rosePink, and wechatGreen themes on builds 657, 684, 689, and 697, guarded patches, signing, installation, post-color TIS checks, input-source recovery, and rollback.
 metadata:
-  version: "0.3.10"
+  version: "0.3.12"
 ---
 
 # WeType macOS customization
@@ -19,8 +19,8 @@ the skill version and its bundled patch profiles:
 
 | Skill version | WeType version | Support level |
 | --- | --- | --- |
-| v0.3.10 | 2.2.3 (657), 3.0.1 (684), and 3.0.2 (689) | Local CLI caches verified signed themes by source, patch profile, and signing identity; stable post-color TIS checks and guided source recovery. |
-| v0.3.10 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
+| v0.3.12 | 2.2.3 (657), 3.0.1 (684), 3.0.2 (689), and 3.0.3 (697) | Local CLI caches verified signed themes by source, patch profile, and signing identity; stable post-color TIS checks and guided source recovery. |
+| v0.3.12 | Other builds | Workflow is reusable. Derive and validate build-specific offsets and resource counts before patching. |
 
 A later WeType build may retain enough of the same layout for this workflow to
 apply, but native offsets, Flutter AOT instructions, asset records, signing
@@ -51,6 +51,8 @@ Load the references that match the task:
   validation history.
 - `references/689-reverse-engineering.md`: 689 fingerprints, offsets, asset
   compatibility, and validation results.
+- `references/697-reverse-engineering.md`: 697 fingerprints, thin-file offsets,
+  source-color counts, and validation results.
 - `references/xcode-signing.md`: Apple Account, Xcode, certificate/private-key
   recovery, entitlements, and signing pitfalls.
 - `references/installation-and-troubleshooting.md`: installation, enabling,
@@ -66,6 +68,8 @@ Load the references that match the task:
   post-color recheck when TIS registration is missing or unstable.
 - `scripts/check_input_source_state.sh`: live shortcut and TIS checks independent
   of the installed theme-patch verifier.
+- `scripts/verify_aot_snapshot.pl`: rejects any change to the serialized Flutter
+  snapshot records for supported builds.
 - `references/runtime-theme.md`: findings on built-in runtime color controls
   and the limits of changing a running WeType process.
 - `Contribution.md`: required color extraction, profile, patch, and validation
@@ -74,6 +78,9 @@ Load the references that match the task:
 For the Appearance settings preview, use the theme's
 `appearanceSelectedBackground` as the selected candidate fill. Keep it tied to
 `nativeCandidate`; do not substitute the first, lightest gradient stop.
+This is a design token for the preview. Current builders leave Flutter's
+serialized Dart AOT snapshot untouched: a prior raw-byte rewrite crashed the
+WeType Settings process during startup. Do not patch snapshot bytes as ARGB.
 
 ## Canonical workflow
 
@@ -131,8 +138,9 @@ Check the version and bundle shape before any patch:
 /usr/bin/codesign --verify --deep --strict "$OFFICIAL"
 ```
 
-The 3.x scripts select build 684 for `3.0.1` or build 689 for `3.0.2`. Both
-profiles expect universal `arm64 x86_64` main and Flutter AOT executables.
+The 3.x scripts select build 684 for `3.0.1`, build 689 for `3.0.2`, and
+build 697 for `3.0.3`. All profiles expect universal `arm64 x86_64` main and
+Flutter AOT executables.
 Keep a separate untouched official copy and compare its hashes with the
 reference for that build. For an unlisted build, derive and validate a
 profile before patching.
@@ -299,6 +307,11 @@ Start with the surface map rather than guessing where a green pixel came from:
 | Settings SVG icon | Flutter assets | guarded literal replacement |
 | Settings connect computer/phone icon | Flutter PNG asset | preserve alpha, recolor non-transparent pixels |
 | Other settings pages | inspect owning Flutter/native layer first | do not inherit an older build's offsets or verification claims |
+
+Flutter AOT gradient instructions can be patched with per-build byte guards.
+Serialized Dart snapshot data is not a raw color table; the selected-item
+background remains an unpatched runtime surface until its typed object and
+serialization are understood and a Settings launch has been verified.
 
 For any new surface:
 

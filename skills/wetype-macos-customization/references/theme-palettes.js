@@ -39,8 +39,7 @@ window.WETYPE_THEME_PRESETS = {
       "#1AC785": "#0A84FF",
       "#16AC66": "#007AFF"
     },
-    "connectIcon": "#007AFF",
-    "snapshot": true
+    "connectIcon": "#007AFF"
   },
   "rosePink": {
     "label": "Rose Pink",
@@ -82,8 +81,7 @@ window.WETYPE_THEME_PRESETS = {
       "#1AC785": "#F46D9C",
       "#16AC66": "#D92D70"
     },
-    "connectIcon": "#D92D70",
-    "snapshot": true
+    "connectIcon": "#D92D70"
   },
   "wechatGreen": {
     "label": "WeType Green",
@@ -125,8 +123,7 @@ window.WETYPE_THEME_PRESETS = {
       "#1AC785": "#1AC785",
       "#16AC66": "#16AC66"
     },
-    "connectIcon": "#16AC66",
-    "snapshot": null
+    "connectIcon": "#16AC66"
   },
   "svgCounts": {
     "657": {
@@ -145,6 +142,13 @@ window.WETYPE_THEME_PRESETS = {
     "689": {
       "#2AE59F": 4,
       "#23C891": 12,
+      "#00B176": 2,
+      "#1AC785": 2,
+      "#16AC66": 1
+    },
+    "697": {
+      "#2AE59F": 4,
+      "#23C891": 10,
       "#00B176": 2,
       "#1AC785": 2,
       "#16AC66": 1

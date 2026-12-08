@@ -7,7 +7,7 @@ bundle="${2:-}"
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 source "$script_dir/wetype_3_profile.sh"
 if [[ -z "$build" || -z "$bundle" ]]; then
-    echo "usage: $0 684|689 SIGNED_BUNDLE" >&2
+    echo "usage: $0 684|689|697 SIGNED_BUNDLE" >&2
     exit 2
 fi
 
@@ -63,6 +63,9 @@ app_x86="$tmp_dir/app-x86_64"
 /usr/bin/lipo -thin arm64 -output "$app_arm" "$app_framework"
 /usr/bin/lipo -thin x86_64 -output "$app_x86" "$app_framework"
 
+/usr/bin/perl "$script_dir/verify_aot_snapshot.pl" "$build" arm64 "$app_arm"
+/usr/bin/perl "$script_dir/verify_aot_snapshot.pl" "$build" x86_64 "$app_x86"
+
 assert_idempotent() {
     local label="$1"
     local original="$2"
@@ -88,7 +91,7 @@ assert_idempotent "ARM64 Flutter AOT layer" "$app_arm" "$tmp_dir/app-arm64-probe
 assert_idempotent "x86_64 Flutter AOT layer" "$app_x86" "$tmp_dir/app-x86_64-probe"
 
 /bin/cp "$assets" "$tmp_dir/Assets.car"
-/usr/bin/perl "$script_dir/patch_wetype_684_assets.pl" "$tmp_dir/Assets.car" "$theme"
+/usr/bin/perl "$script_dir/patch_wetype_684_assets.pl" "$tmp_dir/Assets.car" "$theme" "$build"
 assert_idempotent "Assets.car named-color layer" "$assets" "$tmp_dir/Assets.car"
 
 svg_probe="$tmp_dir/flutter-assets-probe"

@@ -207,6 +207,7 @@ profile_fingerprint() {
         -name 'sign_wetype_*.sh' -o \
         -name 'verify_wetype_*.sh' -o \
         -name 'verify_official_wetype.sh' -o \
+        -name 'verify_aot_snapshot.pl' -o \
         -name 'patch_wetype_*' -o \
         -name 'verify_connect_icon.m' -o \
         -name 'theme_query.pl' -o \
@@ -275,7 +276,7 @@ prepare_candidate() {
             signer="$script_dir/sign_wetype_684.sh"
             verifier="$script_dir/verify_wetype_684.sh"
             ;;
-        689)
+        689|697)
             builder="$script_dir/build_wetype_3.sh"
             signer="$script_dir/sign_wetype_3.sh"
             verifier="$script_dir/verify_wetype_3.sh"
@@ -312,9 +313,9 @@ prepare_candidate() {
             /bin/bash "$builder" "$official_bundle" "$build_bundle" "$theme"
             /bin/bash "$signer" "$build_bundle" "$identity" "$entitlements_dir"
             ;;
-        689)
-            /bin/bash "$builder" 689 "$official_bundle" "$build_bundle" "$theme"
-            /bin/bash "$signer" 689 "$build_bundle" "$identity" "$entitlements_dir"
+        689|697)
+            /bin/bash "$builder" "$build" "$official_bundle" "$build_bundle" "$theme"
+            /bin/bash "$signer" "$build" "$build_bundle" "$identity" "$entitlements_dir"
             ;;
     esac
     verify_signed_candidate "$build_bundle" "$build" "$theme" \

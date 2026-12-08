@@ -8,10 +8,10 @@ use WetypeTheme qw(load_theme hex_rgb);
 my ($arch, $path, $build, $theme_name) = @ARGV;
 $build //= '684';
 my $theme = load_theme($theme_name // 'rosePink');
-die "usage: patch_wetype_684_main.pl arm64|x86_64 THIN_WETYPE_EXECUTABLE [684|689] [THEME]\n"
+die "usage: patch_wetype_684_main.pl arm64|x86_64 THIN_WETYPE_EXECUTABLE [684|689|697] [THEME]\n"
     unless $arch && $path && ($arch eq 'arm64' || $arch eq 'x86_64');
 
-die "unsupported native patch profile: $build\n" unless $build eq '684' || $build eq '689';
+die "unsupported native patch profile: $build\n" unless $build eq '684' || $build eq '689' || $build eq '697';
 
 # Build 689 retains these color encodings at different thin-file offsets.
 my %offsets_689 = $arch eq 'arm64'
@@ -44,6 +44,36 @@ my %offsets_689 = $arch eq 'arm64'
         0x1fe9548 => 0x200d448,
     );
 
+my %offsets_697 = $arch eq 'arm64'
+    ? (
+        0x10c004 => 0x1111c8,
+        0x10c008 => 0x1111cc,
+        0x10c00c => 0x1111d0,
+        0x10c010 => 0x1111d4,
+        0x6c757c => 0x74fec8,
+        0x2cfeee0 => 0x2e4a2d0,
+        0x2cfeee8 => 0x2e4a2d8,
+        0x2cf28c0 => 0x2e3d440,
+        0x2cf28c8 => 0x2e3d448,
+        0x2cf28d0 => 0x2e3d450,
+    )
+    : (
+        0x11f8af => 0x124a5f,
+        0x6fd560 => 0x79c100,
+        0x1c1a6e => 0x1cce9e,
+        0x1c1f36 => 0x1cd366,
+        0x1c1a94 => 0x1ccec4,
+        0x1c1f5c => 0x1cd38c,
+        0x1c2b54 => 0x1cdf84,
+        0x1c2ce5 => 0x1ce115,
+        0x76adbb => 0x80a8fb,
+        0x1ff52b8 => 0x2147768,
+        0x1ff52c0 => 0x2147770,
+        0x1fe9538 => 0x213b288,
+        0x1fe9540 => 0x213b290,
+        0x1fe9548 => 0x213b298,
+    );
+
 open my $fh, '+<:raw', $path or die "$path: $!\n";
 local $/;
 my $data = <$fh>;
@@ -52,6 +82,8 @@ sub patch_bytes {
     my ($offset, $old, $new, $label) = @_;
     if ($build eq '689') {
         $offset = $offsets_689{$offset} // die sprintf("no 689 native patch offset for 0x%x\n", $offset);
+    } elsif ($build eq '697') {
+        $offset = $offsets_697{$offset} // die sprintf("no 697 native patch offset for 0x%x\n", $offset);
     }
     my $actual = substr($data, $offset, length($old));
     return 0 if $actual eq $new;

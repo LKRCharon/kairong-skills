@@ -7,7 +7,7 @@ installed app without an explicit `apply` command.
 ## One-time setup
 
 Use an untouched official Tencent-signed bundle whose source fingerprints match
-the selected build profile. The CLI checks its bundle ID, version, Tencent
+the selected build profile, including WeType 3.0.3 (697). The CLI checks its bundle ID, version, Tencent
 Team ID, and hashes for the main executable, Settings `App.framework`,
 `Assets.car`, and connect icon.
 

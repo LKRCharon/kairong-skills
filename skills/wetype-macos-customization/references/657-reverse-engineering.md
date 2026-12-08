@@ -98,28 +98,20 @@ The source top-red register is zero. The arm64 patch loads 1.0 at
 `0x52d3f0`, and the x86_64 patch loads 1.0 from inline alignment padding
 at `0x5a5c2b` before jumping to the same initializer.
 
-## Flutter AOT static palette
+## Flutter AOT snapshot
 
-The following exact snapshot records moved in 657. The patcher asserts both
-the offset and source bytes:
-
-| Record | arm64 | x86_64 | Source bytes | Target bytes |
-| --- | ---: | ---: | --- | --- |
-| root | `0x4e336d` | `0x51d84f` | `11110fb9c0` | `702dd9ffc0` |
-| variant 1 | `0x4e3372` | `0x51d854` | `6f5002b8` | `702dd9ff` |
-| variant 2 | `0x4e3385` | `0x51d867` | `766202b8` | `561db7ff` |
-| variant 3 | `0x4e329e` | `0x51d780` | `0e2903b8` | `702dd9ff` |
-| variant 4 | `0x4e32e4` | `0x51d7c6` | `66585ab8` | `702dd9ff` |
-| variant 5 | `0x4e338a` | `0x51d86c` | `706f23bf` | `561db7ff` |
-
-For rosePink, the base records are little-endian ARGB for `#D92D70` and the
-deep records for `#B71D56`. macBlue derives these records from `#007AFF` and
-`#0051D5`. The settings example's selected candidate uses the base color.
+An earlier profile listed six offsets in the serialized Dart AOT snapshot as
+raw ARGB records. That interpretation was wrong: the 697 root-only diagnostic
+rewrite to `#007AFF` caused `WeTypeSettings` to exit with `EXC_BAD_ACCESS`,
+while a signed copy with the snapshot bytes restored remained running. The
+patcher no longer writes any of these records. Do not reuse the retired 657
+offsets or derive replacement bytes from an ARGB color; the selected-item
+background needs a typed snapshot analysis and a launch check before it can be
+patched safely.
 
 In 657 the toolbar accent formerly emitted as a separate `#1AC785` immediate
-triplet is loaded from the object pool. There is therefore no guarded direct
-instruction patch for that triplet; static palette variant 4 is the relevant
-657 patch point.
+triplet is loaded from the object pool. The color patcher keeps the object pool
+unchanged until its serialized structure is understood.
 
 ## Flutter AOT instruction groups
 

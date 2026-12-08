@@ -7,7 +7,7 @@ use File::Basename qw(dirname);
 use File::Spec;
 use JSON::PP qw(decode_json);
 
-our @EXPORT_OK = qw(load_theme load_svg_counts hex_rgb color_to_argb_le_bytes);
+our @EXPORT_OK = qw(load_theme load_svg_counts hex_rgb);
 my $presets;
 
 sub _load_presets {
@@ -47,15 +47,6 @@ sub _validate_theme {
         ) >= 3;
     die "$name: settingsAccent must match nativeAccent\n"
         unless $theme->{settingsAccent} eq $theme->{nativeAccent};
-    if ($theme->{snapshot}) {
-        hex_rgb($theme->{appearanceSelectedBackgroundDark});
-        die "$name: snapshot base must be the selected candidate color\n"
-            unless color_to_argb_le_bytes($theme->{appearanceSelectedBackground})
-                eq color_to_argb_le_bytes($theme->{nativeCandidate});
-        die "$name: snapshot deep color must match namedColors.candidateDark\n"
-            unless color_to_argb_le_bytes($theme->{appearanceSelectedBackgroundDark})
-                eq color_to_argb_le_bytes($theme->{namedColors}{candidateDark});
-    }
     for my $field (qw(appearance phonePreview toolbarPreview)) {
         die "$name: $field must contain four color stops\n"
             unless ref($theme->{$field}) eq 'ARRAY' && @{ $theme->{$field} } == 4;
@@ -80,12 +71,6 @@ sub hex_rgb {
     die "invalid RGB color: " . (defined $hex ? $hex : '<undefined>') . "\n"
         unless defined $hex && $hex =~ /\A#[0-9A-Fa-f]{6}\z/;
     return [ map { hex($_) } ($hex =~ /\A#(..)(..)(..)\z/) ];
-}
-
-sub color_to_argb_le_bytes {
-    my ($hex) = @_;
-    my $rgb = hex_rgb($hex);
-    return unpack('H*', pack('C4', $rgb->[2], $rgb->[1], $rgb->[0], 255));
 }
 
 sub _contrast_ratio {

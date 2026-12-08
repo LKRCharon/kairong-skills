@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use FindBin;
 use lib "$FindBin::Bin/lib";
-use WetypeTheme qw(load_theme hex_rgb color_to_argb_le_bytes);
+use WetypeTheme qw(load_theme hex_rgb);
 
 my ($arch, $path, $theme_name) = @ARGV;
 my $theme = load_theme($theme_name // 'rosePink');
@@ -94,40 +94,6 @@ sub x86_patch_sparse_group {
     my $red_green = ($new->[0] << 16) | ($new->[1] << 8);
     x86_patch_imm($g_offset, $old->[1] << 8, $red_green, "$label red/green");
     x86_patch_imm($b_offset, $old->[2], $new->[2], "$label blue");
-}
-
-my $snapshot_base = $theme->{snapshot}
-    ? color_to_argb_le_bytes($theme->{appearanceSelectedBackground})
-    : undef;
-my $snapshot_deep = $theme->{snapshot}
-    ? color_to_argb_le_bytes($theme->{appearanceSelectedBackgroundDark})
-    : undef;
-my @snapshot_targets = defined $snapshot_base
-    ? ($snapshot_base . 'c0', $snapshot_base, $snapshot_deep, $snapshot_base, $snapshot_base, $snapshot_deep)
-    : ('11110fb9c0', '6f5002b8', '766202b8', '0e2903b8', '66585ab8', '706f23bf');
-
-# Flutter's snapshot palette stores the appearance selected background and its
-# deep variant as little-endian ARGB bytes.
-my @snapshot_patches = $arch eq 'arm64'
-    ? (
-        [0x4e336d, '11110fb9c0', $snapshot_targets[0], 'static palette root'],
-        [0x4e3372, '6f5002b8', $snapshot_targets[1], 'static palette variant 1'],
-        [0x4e3385, '766202b8', $snapshot_targets[2], 'static palette variant 2'],
-        [0x4e329e, '0e2903b8', $snapshot_targets[3], 'static palette variant 3'],
-        [0x4e32e4, '66585ab8', $snapshot_targets[4], 'static palette variant 4'],
-        [0x4e338a, '706f23bf', $snapshot_targets[5], 'static palette variant 5'],
-    )
-    : (
-        [0x51d84f, '11110fb9c0', $snapshot_targets[0], 'static palette root'],
-        [0x51d854, '6f5002b8', $snapshot_targets[1], 'static palette variant 1'],
-        [0x51d867, '766202b8', $snapshot_targets[2], 'static palette variant 2'],
-        [0x51d780, '0e2903b8', $snapshot_targets[3], 'static palette variant 3'],
-        [0x51d7c6, '66585ab8', $snapshot_targets[4], 'static palette variant 4'],
-        [0x51d86c, '706f23bf', $snapshot_targets[5], 'static palette variant 5'],
-    );
-
-for my $patch (@snapshot_patches) {
-    patch_bytes($patch->[0], pack('H*', $patch->[1]), pack('H*', $patch->[2]), $patch->[3]);
 }
 
 my $appearance = [ map { hex_rgb($_) } @{ $theme->{appearance} } ];

@@ -27,7 +27,7 @@ echo "Bundle signature: valid ($short_version, build $build, theme $theme)"
 
 case "$build" in
     657) verifier=("$script_dir/verify_wetype_657.sh" "$bundle") ;;
-    684|689) verifier=("$script_dir/verify_wetype_3.sh" "$build" "$bundle") ;;
+    684|689|697) verifier=("$script_dir/verify_wetype_3.sh" "$build" "$bundle") ;;
     *)
         echo "no verifier for installed WeType build $build" >&2
         exit 1

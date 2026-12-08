@@ -10,7 +10,7 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 source "$script_dir/wetype_3_profile.sh"
 
 if [[ -z "$build" || -z "$bundle" || -z "$identity" || -z "$entitlements" ]]; then
-    echo "usage: $0 684|689 CUSTOM_BUNDLE IDENTITY ENTITLEMENTS_DIR" >&2
+    echo "usage: $0 684|689|697 CUSTOM_BUNDLE IDENTITY ENTITLEMENTS_DIR" >&2
     exit 2
 fi
 if [[ ! -d "$bundle" || ! -d "$entitlements" ]]; then

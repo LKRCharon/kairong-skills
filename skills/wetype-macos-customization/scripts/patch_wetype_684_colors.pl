@@ -3,15 +3,15 @@ use strict;
 use warnings;
 use FindBin;
 use lib "$FindBin::Bin/lib";
-use WetypeTheme qw(load_theme hex_rgb color_to_argb_le_bytes);
+use WetypeTheme qw(load_theme hex_rgb);
 
 my ($arch, $path, $build, $theme_name) = @ARGV;
 $build //= '684';
 my $theme = load_theme($theme_name // 'rosePink');
-die "usage: patch_wetype_684_colors.pl arm64|x86_64 THIN_APP_FRAMEWORK_FILE [684|689]\n"
+die "usage: patch_wetype_684_colors.pl arm64|x86_64 THIN_APP_FRAMEWORK_FILE [684|689|697]\n"
     unless $arch && $path && ($arch eq 'arm64' || $arch eq 'x86_64');
 
-die "unsupported Flutter patch profile: $build\n" unless $build eq '684' || $build eq '689';
+die "unsupported Flutter patch profile: $build\n" unless $build eq '684' || $build eq '689' || $build eq '697';
 
 # Offsets in the color table use build 684 as the reference. Each range
 # below bounds a checked group of equivalent 689 instructions or records.
@@ -20,16 +20,177 @@ my @regions_689 = $arch eq 'arm64'
         [0x20c684, 0x27b51c, -0x1080],
         [0x289590, 0x2895f4, -0x718],
         [0x294fd4, 0x29e5f0, -0x71c],
-        [0x4eb538, 0x4eb624, -0x604],
     )
     : (
         [0x28ba63, 0x30b9d5, -0x10c0],
         [0x31aa74, 0x3312a0, -0x6c8],
-        [0x525a25, 0x525b11, -0x5c5],
     );
+
+my %offsets_697_arm64 = (
+    0x20c684 => 0x23d46c,
+    0x20c68c => 0x23d474,
+    0x20c694 => 0x23d47c,
+    0x20c6e0 => 0x23d4c8,
+    0x20c6e8 => 0x23d4d0,
+    0x20c6f0 => 0x23d4d8,
+    0x20ec98 => 0x23fd60,
+    0x20eca0 => 0x23fd68,
+    0x20eca8 => 0x23fd70,
+    0x212e74 => 0x243ce4,
+    0x212e7c => 0x243cec,
+    0x212ec8 => 0x243d38,
+    0x212ed0 => 0x243d40,
+    0x212ed8 => 0x243d48,
+    0x2130e0 => 0x243f50,
+    0x2130e8 => 0x243f58,
+    0x213134 => 0x243fa4,
+    0x21313c => 0x243fac,
+    0x213144 => 0x243fb4,
+    0x213694 => 0x244504,
+    0x21369c => 0x24450c,
+    0x2136a4 => 0x244514,
+    0x2785e8 => 0x30dd64,
+    0x2785f0 => 0x30dd6c,
+    0x2785f8 => 0x30dd74,
+    0x27b3d4 => 0x310b60,
+    0x27b3dc => 0x310b68,
+    0x27b3e4 => 0x310b70,
+    0x27b434 => 0x310bc0,
+    0x27b43c => 0x310bc8,
+    0x27b444 => 0x310bd0,
+    0x27b4a8 => 0x310c34,
+    0x27b4b0 => 0x310c3c,
+    0x27b4b8 => 0x310c44,
+    0x27b50c => 0x310c98,
+    0x27b514 => 0x310ca0,
+    0x27b51c => 0x310ca8,
+    0x289590 => 0x31f8e0,
+    0x289598 => 0x31f8e8,
+    0x2895e4 => 0x31f934,
+    0x2895ec => 0x31f93c,
+    0x2895f4 => 0x31f944,
+    0x294fd4 => 0x32b28c,
+    0x294fdc => 0x32b294,
+    0x295028 => 0x32b2e0,
+    0x295030 => 0x32b2e8,
+    0x295038 => 0x32b2f0,
+    0x29a494 => 0x33078c,
+    0x29a49c => 0x330794,
+    0x29a4a4 => 0x33079c,
+    0x29a4f0 => 0x3307e8,
+    0x29a4f8 => 0x3307f0,
+    0x29a500 => 0x3307f8,
+    0x29a55c => 0x330854,
+    0x29a564 => 0x33085c,
+    0x29a56c => 0x330864,
+    0x29a5c0 => 0x3308b8,
+    0x29a5c8 => 0x3308c0,
+    0x29a5d0 => 0x3308c8,
+    0x29aae4 => 0x330ddc,
+    0x29aaec => 0x330de4,
+    0x29ab38 => 0x330e30,
+    0x29ab40 => 0x330e38,
+    0x29ab48 => 0x330e40,
+    0x29e4a8 => 0x3347e0,
+    0x29e4b0 => 0x3347e8,
+    0x29e4b8 => 0x3347f0,
+    0x29e508 => 0x334840,
+    0x29e510 => 0x334848,
+    0x29e518 => 0x334850,
+    0x29e57c => 0x3348b4,
+    0x29e584 => 0x3348bc,
+    0x29e58c => 0x3348c4,
+    0x29e5e0 => 0x334918,
+    0x29e5e8 => 0x334920,
+    0x29e5f0 => 0x334928,
+);
+
+my %offsets_697_x86_64 = (
+    0x28ba63 => 0x2b55bf,
+    0x28ba6a => 0x2b55c6,
+    0x28ba71 => 0x2b55cd,
+    0x28babc => 0x2b5618,
+    0x28bac3 => 0x2b561f,
+    0x28baca => 0x2b5626,
+    0x28e3ea => 0x2b8222,
+    0x28e3f1 => 0x2b8229,
+    0x28e3f8 => 0x2b8230,
+    0x292a5a => 0x2bc62a,
+    0x292a61 => 0x2bc631,
+    0x292aac => 0x2bc67c,
+    0x292ab3 => 0x2bc683,
+    0x292aba => 0x2bc68a,
+    0x292cc5 => 0x2bc895,
+    0x292ccc => 0x2bc89c,
+    0x292d17 => 0x2bc8e7,
+    0x292d1e => 0x2bc8ee,
+    0x292d25 => 0x2bc8f5,
+    0x2932d8 => 0x2bcea8,
+    0x2932df => 0x2bceaf,
+    0x2932e6 => 0x2bceb6,
+    0x3087bb => 0x338abb,
+    0x3087c2 => 0x338ac2,
+    0x3087c9 => 0x338ac9,
+    0x30b893 => 0x33bba3,
+    0x30b89a => 0x33bbaa,
+    0x30b8a1 => 0x33bbb1,
+    0x30b8f0 => 0x33bc00,
+    0x30b8f7 => 0x33bc07,
+    0x30b8fe => 0x33bc0e,
+    0x30b965 => 0x33bc75,
+    0x30b96c => 0x33bc7c,
+    0x30b973 => 0x33bc83,
+    0x30b9c7 => 0x33bcd7,
+    0x30b9ce => 0x33bcde,
+    0x30b9d5 => 0x33bce5,
+    0x31aa74 => 0x34bc08,
+    0x31aa7b => 0x34bc0f,
+    0x31aac6 => 0x34bc5a,
+    0x31aacd => 0x34bc61,
+    0x31aad4 => 0x34bc68,
+    0x32723f => 0x35830b,
+    0x327246 => 0x358312,
+    0x327291 => 0x35835d,
+    0x327298 => 0x358364,
+    0x32729f => 0x35836b,
+    0x32cc80 => 0x35dd88,
+    0x32cc87 => 0x35dd8f,
+    0x32cc8e => 0x35dd96,
+    0x32ccda => 0x35dde2,
+    0x32cce1 => 0x35dde9,
+    0x32cce8 => 0x35ddf0,
+    0x32cd48 => 0x35de50,
+    0x32cd4f => 0x35de57,
+    0x32cd56 => 0x35de5e,
+    0x32cdaa => 0x35deb2,
+    0x32cdb1 => 0x35deb9,
+    0x32cdb8 => 0x35dec0,
+    0x32d32c => 0x35e434,
+    0x32d333 => 0x35e43b,
+    0x32d37e => 0x35e486,
+    0x32d385 => 0x35e48d,
+    0x32d38c => 0x35e494,
+    0x33115e => 0x3622a6,
+    0x331165 => 0x3622ad,
+    0x33116c => 0x3622b4,
+    0x3311bb => 0x362303,
+    0x3311c2 => 0x36230a,
+    0x3311c9 => 0x362311,
+    0x331230 => 0x362378,
+    0x331237 => 0x36237f,
+    0x33123e => 0x362386,
+    0x331292 => 0x3623da,
+    0x331299 => 0x3623e1,
+    0x3312a0 => 0x3623e8,
+);
 
 sub profile_offset {
     my ($offset) = @_;
+    if ($build eq '697') {
+        my $offsets = $arch eq 'arm64' ? \%offsets_697_arm64 : \%offsets_697_x86_64;
+        return $offsets->{$offset}
+            // die sprintf("no 697 Flutter patch offset for 0x%x\n", $offset);
+    }
     return $offset if $build eq '684';
     for my $region (@regions_689) {
         my ($first, $last, $delta) = @$region;
@@ -123,40 +284,6 @@ sub x86_patch_sparse_group {
     my $red_green = ($new->[0] << 16) | ($new->[1] << 8);
     x86_patch_imm($g_offset, $old->[1] << 8, $red_green, "$label red/green");
     x86_patch_imm($b_offset, $old->[2], $new->[2], "$label blue");
-}
-
-my $snapshot_base = $theme->{snapshot}
-    ? color_to_argb_le_bytes($theme->{appearanceSelectedBackground})
-    : undef;
-my $snapshot_deep = $theme->{snapshot}
-    ? color_to_argb_le_bytes($theme->{appearanceSelectedBackgroundDark})
-    : undef;
-my @snapshot_targets = defined $snapshot_base
-    ? ($snapshot_base . 'c0', $snapshot_base, $snapshot_deep, $snapshot_base, $snapshot_base, $snapshot_deep)
-    : ('11110fb9c0', '6f5002b8', '766202b8', '0e2903b8', '66585ab8', '706f23bf');
-
-# Flutter's snapshot palette stores the appearance selected background and its
-# deep variant as little-endian ARGB bytes.
-my @snapshot_patches = $arch eq 'arm64'
-    ? (
-        [0x4eb60b, '11110fb9c0', $snapshot_targets[0], 'static palette root'],
-        [0x4eb610, '6f5002b8', $snapshot_targets[1], 'static palette variant 1'],
-        [0x4eb61f, '766202b8', $snapshot_targets[2], 'static palette variant 2'],
-        [0x4eb538, '0e2903b8', $snapshot_targets[3], 'static palette variant 3'],
-        [0x4eb582, '66585ab8', $snapshot_targets[4], 'static palette variant 4'],
-        [0x4eb624, '706f23bf', $snapshot_targets[5], 'static palette variant 5'],
-    )
-    : (
-        [0x525af8, '11110fb9c0', $snapshot_targets[0], 'static palette root'],
-        [0x525afd, '6f5002b8', $snapshot_targets[1], 'static palette variant 1'],
-        [0x525b0c, '766202b8', $snapshot_targets[2], 'static palette variant 2'],
-        [0x525a25, '0e2903b8', $snapshot_targets[3], 'static palette variant 3'],
-        [0x525a6f, '66585ab8', $snapshot_targets[4], 'static palette variant 4'],
-        [0x525b11, '706f23bf', $snapshot_targets[5], 'static palette variant 5'],
-    );
-
-for my $patch (@snapshot_patches) {
-    patch_bytes(profile_offset($patch->[0]), pack('H*', $patch->[1]), pack('H*', $patch->[2]), $patch->[3]);
 }
 
 my $appearance = [ map { hex_rgb($_) } @{ $theme->{appearance} } ];

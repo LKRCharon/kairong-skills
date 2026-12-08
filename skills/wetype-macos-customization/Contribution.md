@@ -29,7 +29,7 @@
 
 候选窗主题主色应在 `nativeCandidate`、`namedColors.candidate` 与 `appearanceSelectedBackground` 之间保持一致。若某个官方表面确实使用不同颜色，应在配置说明及参考文档中写明依据。
 
-`snapshot: true` 时，AOT 静态色板由 `appearanceSelectedBackground` 和 `appearanceSelectedBackgroundDark` 自动编码为 little-endian ARGB。不要在配置里手写重复的字节色值。若官方绿主题保持原色，则保留 `snapshot: null`。
+`appearanceSelectedBackground` 和 `appearanceSelectedBackgroundDark` 是主题设计值。当前构建器不会把它们写入 Flutter AOT 快照；这些快照是序列化 Dart 对象数据，不能按 ARGB 字节直接替换。只有完成对象格式逆向、两架构验证、设置页启动和实际渲染验证后，才可重新启用该表面的补丁。
 
 ## 3. 使用预览器
 
@@ -41,7 +41,7 @@
 
 1. 使用该构建的官方包和切片重新定位目标颜色，不复用其他构建的偏移。
 2. 记录文件、切片、thin-file offset、原始字节、目标字节、表面名称和资源数量。
-3. 补丁必须拒绝意外原始字节，并允许对目标文件重复运行而不再改变结果。
+3. 补丁必须拒绝意外原始字节，并允许对目标文件重复运行而不再改变结果。SVG 补丁器先核对完整源色计数，只接受官方源资源或完整已改色资源；部分改动和缺失计数必须在写入前失败。
 4. 更新对应 `patch_wetype_*`、构建脚本、验证脚本和 `*-reverse-engineering.md`。
 5. 新主题使用独立配置驱动颜色值，不增加无守卫的全局字符串替换。
 6. 新增 WeType 构建时，同步更新 `verify_official_wetype.sh` 的源包指纹，以及 `wetype-theme` 的构建、签名和验证脚本映射。

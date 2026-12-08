@@ -10,7 +10,7 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 source "$script_dir/wetype_3_profile.sh"
 
 if [[ -z "$build" || -z "$official" || -z "$custom" ]]; then
-    echo "usage: $0 684|689 OFFICIAL_BUNDLE NEW_CUSTOM_BUNDLE [macBlue|rosePink|wechatGreen]" >&2
+    echo "usage: $0 684|689|697 OFFICIAL_BUNDLE NEW_CUSTOM_BUNDLE [macBlue|rosePink|wechatGreen]" >&2
     exit 2
 fi
 /usr/bin/perl "$script_dir/theme_query.pl" "$theme" connectIcon >/dev/null
@@ -89,7 +89,7 @@ app_universal="$tmp_root/app-universal"
 /bin/mv "$app_universal" "$app_framework"
 
 /usr/bin/perl "$script_dir/patch_wetype_684_assets.pl" \
-    "$bundle/Contents/Resources/Assets.car" "$theme"
+    "$bundle/Contents/Resources/Assets.car" "$theme" "$build"
 /usr/bin/plutil -insert KairongTheme -string "$theme" "$bundle/Contents/Info.plist"
 /usr/bin/plutil -insert KairongThemeVersion -integer 1 "$bundle/Contents/Info.plist"
 /usr/bin/sips -g pixelWidth -g pixelHeight -g hasAlpha "$connect_icon" >/dev/null

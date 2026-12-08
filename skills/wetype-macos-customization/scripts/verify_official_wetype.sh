@@ -42,6 +42,12 @@ case "$short_version:$build" in
         expected_assets="d891ca33f0e8ef204d971e8c4e08c9fbf761c04a9d6596e43ef3fa45c8fee8f5"
         expected_icon="1bc6ae887c792b3357e133804c6adbe844f47d8b2bdafde76780c1c0b006c34c"
         ;;
+    3.0.3:697)
+        expected_main="2d900d066604b60ebe7b31897b6ef79d29d6ad581c6a6684d3ffa706442ee37e"
+        expected_app="31a94f799a0a311d20d046d109da17978b22e6945a63fe7c3f7944d9db7e9b56"
+        expected_assets="471fe77b9c25290257c6d969738c38292b443706bb1099107af96865de80a147"
+        expected_icon="1bc6ae887c792b3357e133804c6adbe844f47d8b2bdafde76780c1c0b006c34c"
+        ;;
     *)
         echo "no official source fingerprint for WeType $short_version ($build)" >&2
         exit 1
