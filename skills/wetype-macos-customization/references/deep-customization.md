@@ -2,7 +2,7 @@
 
 ## Choose the correct layer
 
-The supported 657, 684, and 689 packages have three different code/resource layers:
+The supported 657, 684, 689, and 697 packages have three different code/resource layers:
 
 1. Native Swift/AppKit/InputMethodKit code in `Contents/MacOS/WeType`.
 2. Flutter AOT machine code in `WeTypeSettings.app/.../App.framework`.
@@ -45,7 +45,7 @@ guess an offset from a screenshot.
 The exact offsets and old/new bytes are in the version-specific references.
 The key mapping is:
 
-| Target | Source layer | Rose-pink target |
+| Target | Source layer | RosePink example |
 | --- | --- | --- |
 | native V-menu | ARM64 MOVK / x86 ASCII `#00B176` | `#D92D70` |
 | native voice top | normalized `#00D48E` | `#FF6D9C` |
@@ -55,10 +55,14 @@ The key mapping is:
 | named candidate colors | `Assets.car` records | exact `#D92D70` / `#B71D56` |
 | connect icon | 60x60 RGBA `icon_button_connect.png` | non-transparent pixels `#D92D70` |
 
-Builds 684 and 689 share the 3.x workflow. The native and Flutter patchers
-select the offsets for the exact build, and both builds use the same named
-colors, SVG source counts, and connect icon. See the reference for each
-build for the offset maps and validation results.
+The table shows the rosePink profile. For macBlue and wechatGreen, use the
+separate per-surface values in `references/theme-palettes.js` and preview them
+with `references/theme-picker.html`.
+
+Builds 684, 689, and 697 share the 3.x workflow and signing layout. The native,
+Flutter AOT, and Assets.car patchers select offsets for the exact build. Build
+697 has its own SVG occurrence counts. The connect icon is unchanged. See each
+build reference for its offsets and validation results.
 
 Keep the four-stop ExampleBox gradient separate from the two-stop button and
 voice gradients. This is what prevented the pale flat panel regression.
@@ -114,7 +118,10 @@ Use this low-level contract:
 6. Rebuild from the official copy rather than stacking patches on a prior
    custom output.
 7. Extend the verifier with the new expected value.
-8. Test the actual UI surface in at least TextEdit and one target host.
+8. Launch the signed Settings app and inspect the affected UI when changing a
+   Settings or AOT patch. Verify the post-install TIS checks after installing;
+   use TextEdit or another host only for a reported input problem or an
+   explicitly requested compatibility check.
 
 Never use `codesign --sign -`, binary-wide color substitution, unguarded
 offsets, or a patch that silently succeeds with an unknown old value.

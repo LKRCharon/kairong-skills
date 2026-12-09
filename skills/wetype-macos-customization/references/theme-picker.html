@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>WeType Theme Picker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      color: #222d38;
+      background: #f1f4f5;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --surface: #fbfcfc;
+      --surface-raised: #ffffff;
+      --ink: #222d38;
+      --muted: #65727d;
+      --line: #d8dfe2;
+      --primary: #007aff;
+      --selected-bg: #007aff;
+      --selected-fg: #ffffff;
+      --soft-bg: #eaf3ff;
+      --button-start: #0a84ff;
+      --button-end: #0040dd;
+      --voice-start: #0a84ff;
+      --voice-end: #0040dd;
+      --example-gradient: linear-gradient(110deg, #64d2ff, #0a84ff, #007aff, #0051d5);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      margin: 0;
+      padding: var(--space-8) var(--space-4) 48px;
+      background: #f1f4f5;
+    }
+
+    button { font: inherit; }
+
+    button:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--primary), white 25%);
+      outline-offset: 3px;
+    }
+
+    .shell {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+    }
+
+    .topline {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-6);
+      margin-bottom: var(--space-6);
+    }
+
+    .eyebrow {
+      margin: 0 0 var(--space-2);
+      color: #54706d;
+      font-size: 12px;
+      font-weight: 650;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 26px;
+      font-weight: 650;
+    }
+
+    .current-name {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .theme-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      margin: 0 0 var(--space-6);
+      padding: 0;
+      border: 0;
+    }
+
+    .theme-choices legend {
+      width: 100%;
+      margin-bottom: var(--space-2);
+      color: #465560;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .theme-choice {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid #cbd4d8;
+      border-radius: 6px;
+      color: #34424d;
+      background: #fafbfb;
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+    }
+
+    .theme-choice:hover { border-color: #87969e; }
+
+    .theme-choice[aria-pressed="true"] {
+      border-color: var(--primary);
+      color: var(--ink);
+      background: #ffffff;
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .choice-swatch {
+      width: 14px;
+      height: 14px;
+      flex: 0 0 14px;
+      border: 1px solid rgba(25, 38, 48, 0.15);
+      border-radius: 3px;
+      background: var(--swatch);
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(260px, 0.9fr);
+      gap: var(--space-6);
+      align-items: start;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-4);
+      margin: 0 0 var(--space-3);
+      color: #34424d;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .section-title small {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 450;
+    }
+
+    .appearance-preview {
+      min-height: 250px;
+      padding: var(--space-6);
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--primary), #ffffff 70%);
+      border-radius: 8px;
+      background: var(--example-gradient);
+    }
+
+    .candidate-window {
+      display: flex;
+      align-items: center;
+      min-height: 70px;
+      max-width: 620px;
+      margin: 45px auto 0;
+      padding: 8px 10px;
+      overflow-x: auto;
+      border: 1px solid rgba(51, 64, 74, 0.08);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 8px 22px rgba(37, 52, 61, 0.12);
+    }
+
+    .candidate-item {
+      flex: 0 0 auto;
+      padding: 9px 11px;
+      border-radius: 6px;
+      color: #343d45;
+      font-size: 18px;
+      white-space: nowrap;
+    }
+
+    .candidate-item.selected {
+      color: var(--selected-fg);
+      background: var(--selected-bg);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .candidate-item .number {
+      margin-right: 3px;
+      opacity: 0.86;
+      font-size: 0.82em;
+    }
+
+    .selection-label {
+      display: flex;
+      justify-content: center;
+      gap: var(--space-2);
+      margin-top: var(--space-3);
+      color: #31404a;
+      font-size: 12px;
+    }
+
+    .selection-label strong { color: var(--ink); }
+
+    .palette-lines {
+      margin-top: var(--space-6);
+      border-top: 1px solid var(--line);
+    }
+
+    .palette-row {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: var(--space-4);
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .palette-row h3 {
+      margin: 3px 0 0;
+      color: #475660;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-2);
+    }
+
+    .swatch {
+      display: grid;
+      grid-template-rows: 32px auto;
+      min-width: 0;
+      border: 1px solid #d8dfe2;
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--surface-raised);
+    }
+
+    .swatch-color { background: var(--swatch); }
+
+    .swatch code {
+      padding: 5px 6px;
+      overflow: hidden;
+      color: #586772;
+      font-size: 10px;
+      text-overflow: ellipsis;
+    }
+
+    .surface-preview {
+      padding: var(--space-4) 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .candidate-card {
+      padding: 15px;
+      border: 1px solid #d9e0e2;
+      border-radius: 7px;
+      background: var(--soft-bg);
+    }
+
+    .candidate-card .candidate-item { display: inline-block; }
+
+    .mini-surfaces {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-3);
+      margin-top: var(--space-3);
+    }
+
+    .mini-surface {
+      min-height: 84px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface-raised);
+    }
+
+    .mini-label {
+      display: block;
+      margin-bottom: 9px;
+      color: #65727d;
+      font-size: 11px;
+    }
+
+    .sample-button {
+      min-height: 32px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 5px;
+      color: #ffffff;
+      background: linear-gradient(100deg, var(--button-start), var(--button-end));
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .voice-wave {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 32px;
+    }
+
+    .voice-wave span {
+      width: 5px;
+      height: var(--height);
+      border-radius: 4px;
+      background: linear-gradient(180deg, var(--voice-start), var(--voice-end));
+    }
+
+    .readout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      color: #53616b;
+      font-size: 12px;
+    }
+
+    .readout span { color: #283843; font-variant-numeric: tabular-nums; }
+
+    .readout-value {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .readout-swatch {
+      width: 12px;
+      height: 12px;
+      flex: 0 0 12px;
+      border: 1px solid rgba(25, 38, 48, 0.18);
+      border-radius: 3px;
+    }
+
+    .readout code {
+      color: #34424d;
+      font-size: 11px;
+    }
+
+    .footnote {
+      margin: 14px 0 0;
+      color: #73808a;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 760px) {
+      body { padding: 24px 14px 36px; }
+      .topline { align-items: start; flex-direction: column; gap: 8px; }
+      .preview-grid { grid-template-columns: 1fr; }
+      .candidate-window { margin-top: 36px; }
+      .palette-row { grid-template-columns: 1fr; gap: 10px; }
+    }
+
+    @media (max-width: 430px) {
+      .theme-choice { flex: 1 1 100%; justify-content: flex-start; }
+      .appearance-preview { min-height: 215px; padding: 18px 10px; }
+      .candidate-item { padding: 8px 9px; font-size: 16px; }
+      .swatches { gap: 5px; }
+      .swatch code { padding: 5px 4px; font-size: 9px; }
+      .mini-surfaces { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topline">
+      <div>
+        <p class="eyebrow">WeType · 主题预览</p>
+        <h1>选择配色</h1>
+      </div>
+      <p class="current-name" id="current-name" aria-live="polite"></p>
+    </header>
+
+    <fieldset class="theme-choices" id="theme-choices">
+      <legend>主题</legend>
+    </fieldset>
+
+    <div class="preview-grid">
+      <section aria-labelledby="appearance-heading">
+        <h2 class="section-title" id="appearance-heading">
+          外观示例
+          <small>选中项使用主题主色</small>
+        </h2>
+        <div class="appearance-preview" id="appearance-preview">
+          <div class="candidate-window" aria-label="候选栏预览">
+            <span class="candidate-item selected"><span class="number">1</span>微信</span>
+            <span class="candidate-item"><span class="number">2</span>微信输入法</span>
+            <span class="candidate-item"><span class="number">3</span>违心</span>
+            <span class="candidate-item"><span class="number">4</span>维新</span>
+          </div>
+        </div>
+        <div class="selection-label">
+          <span>选中背景</span>
+          <strong id="selected-readout"></strong>
+        </div>
+        <div class="palette-lines" id="palette-lines"></div>
+      </section>
+
+      <section aria-labelledby="surfaces-heading">
+        <h2 class="section-title" id="surfaces-heading">其他表面</h2>
+        <div class="surface-preview">
+          <span class="mini-label">候选窗</span>
+          <div class="candidate-card">
+            <span class="candidate-item selected"><span class="number">1</span>微信</span>
+            <span class="candidate-item"><span class="number">2</span>微信输入法</span>
+          </div>
+        </div>
+        <div class="mini-surfaces">
+          <div class="mini-surface">
+            <span class="mini-label">按钮渐变</span>
+            <button class="sample-button" type="button">保存设置</button>
+          </div>
+          <div class="mini-surface">
+            <span class="mini-label">语音波纹</span>
+            <div class="voice-wave" aria-label="语音渐变预览">
+              <span style="--height: 10px"></span><span style="--height: 17px"></span>
+              <span style="--height: 24px"></span><span style="--height: 14px"></span>
+              <span style="--height: 20px"></span><span style="--height: 11px"></span>
+              <span style="--height: 18px"></span>
+            </div>
+          </div>
+        </div>
+        <div class="readout" id="readout"></div>
+        <p class="footnote">每种表面保留独立色阶。选择项直接使用候选主色，不取浅色渐变档。</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="theme-palettes.js"></script>
+  <script>
+    (() => {
+      const presets = window.WETYPE_THEME_PRESETS;
+      const entries = Object.entries(presets).filter(([, theme]) => theme && theme.label);
+      const choices = document.querySelector("#theme-choices");
+      const paletteLines = document.querySelector("#palette-lines");
+      const readout = document.querySelector("#readout");
+
+      const choiceButtons = entries.map(([name, theme], index) => {
+        const button = document.createElement("button");
+        button.className = "theme-choice";
+        button.type = "button";
+        button.dataset.theme = name;
+        button.setAttribute("aria-pressed", index === 0 ? "true" : "false");
+        button.setAttribute("aria-label", `${theme.label} theme`);
+
+        const swatch = document.createElement("span");
+        swatch.className = "choice-swatch";
+        swatch.style.setProperty("--swatch", theme.appearanceSelectedBackground);
+        const label = document.createElement("span");
+        label.textContent = theme.label;
+        button.append(swatch, label);
+        button.addEventListener("click", () => render(name));
+        choices.append(button);
+        return button;
+      });
+
+      function swatchRow(title, colors) {
+        const row = document.createElement("div");
+        row.className = "palette-row";
+        const heading = document.createElement("h3");
+        heading.textContent = title;
+        const list = document.createElement("div");
+        list.className = "swatches";
+        for (const color of colors) {
+          const swatch = document.createElement("div");
+          swatch.className = "swatch";
+          const block = document.createElement("span");
+          block.className = "swatch-color";
+          block.style.setProperty("--swatch", color);
+          block.setAttribute("aria-hidden", "true");
+          const code = document.createElement("code");
+          code.textContent = color;
+          swatch.append(block, code);
+          list.append(swatch);
+        }
+        row.append(heading, list);
+        return row;
+      }
+
+      function render(name) {
+        const theme = presets[name];
+        document.documentElement.style.setProperty("--primary", theme.settingsAccent);
+        document.documentElement.style.setProperty("--selected-bg", theme.appearanceSelectedBackground);
+        document.documentElement.style.setProperty("--selected-fg", theme.appearanceSelectedForeground);
+        document.documentElement.style.setProperty("--soft-bg", theme.paleBackground);
+        document.documentElement.style.setProperty("--button-start", theme.buttonGradient[0]);
+        document.documentElement.style.setProperty("--button-end", theme.buttonGradient[1]);
+        document.documentElement.style.setProperty("--voice-start", theme.voiceGradient[0]);
+        document.documentElement.style.setProperty("--voice-end", theme.voiceGradient[1]);
+        document.documentElement.style.setProperty(
+          "--example-gradient",
+          `linear-gradient(110deg, ${theme.appearance.join(", ")})`
+        );
+
+        document.querySelector("#current-name").textContent = theme.description;
+        document.querySelector("#selected-readout").textContent = theme.appearanceSelectedBackground;
+        choiceButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", button.dataset.theme === name ? "true" : "false");
+        });
+
+        paletteLines.replaceChildren(
+          swatchRow("外观渐变", theme.appearance),
+          swatchRow("手机预览", theme.phonePreview),
+          swatchRow("工具栏预览", theme.toolbarPreview)
+        );
+
+        readout.replaceChildren();
+        for (const [label, value] of [
+          ["候选主色", theme.appearanceSelectedBackground],
+          ["设置强调色", theme.settingsAccent],
+          ["设置按钮", theme.settingsButton],
+          ["浅色背景", theme.paleBackground],
+        ]) {
+          const key = document.createElement("span");
+          key.textContent = label;
+          const val = document.createElement("span");
+          val.className = "readout-value";
+          const swatch = document.createElement("span");
+          swatch.className = "readout-swatch";
+          swatch.style.backgroundColor = value;
+          swatch.setAttribute("aria-hidden", "true");
+          const code = document.createElement("code");
+          code.textContent = value;
+          val.append(swatch, code);
+          readout.append(key, val);
+        }
+      }
+
+      render(entries[0][0]);
+    })();
+  </script>
+</body>
+</html>

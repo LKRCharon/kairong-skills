@@ -34,18 +34,17 @@ on x86_64, preserving the jump target for the color initializer.
 
 ## Flutter and resources
 
-The 689 patcher maps the points in the 684 AOT table to verified offsets using
-these deltas. Each patch still checks its expected source bytes.
+The 689 patcher maps the supported Flutter gradient instruction points in the
+684 AOT table to verified offsets using these deltas. Each patch still checks
+its expected source bytes. The retired snapshot-data region is not patched.
 
 | Slice | 684 offsets in the patch table | Delta for 689 |
 | --- | --- | --- |
 | ARM64 | `0x20c684–0x27b51c` | `-0x1080` |
 | ARM64 | `0x289590–0x2895f4` | `-0x718` |
 | ARM64 | `0x294fd4–0x29e5f0` | `-0x71c` |
-| ARM64 | `0x4eb538–0x4eb624` | `-0x604` |
 | x86_64 | `0x28ba63–0x30b9d5` | `-0x10c0` |
 | x86_64 | `0x31aa74–0x3312a0` | `-0x6c8` |
-| x86_64 | `0x525a25–0x525b11` | `-0x5c5` |
 
 The eleven named color records retain the offsets and expected RGB and alpha
 values documented in [the 684 profile](684-reverse-engineering.md#assetscar).

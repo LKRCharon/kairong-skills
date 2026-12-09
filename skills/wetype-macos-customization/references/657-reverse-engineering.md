@@ -98,24 +98,18 @@ The source top-red register is zero. The arm64 patch loads 1.0 at
 `0x52d3f0`, and the x86_64 patch loads 1.0 from inline alignment padding
 at `0x5a5c2b` before jumping to the same initializer.
 
-## Flutter AOT static palette
+## Flutter AOT snapshot
 
-The following exact snapshot records moved in 657. The patcher asserts both
-the offset and source bytes:
-
-| Record | arm64 | x86_64 | Source bytes | Target bytes |
-| --- | ---: | ---: | --- | --- |
-| root | `0x4e336d` | `0x51d84f` | `11110fb9c0` | `705a64bec0` |
-| variant 1 | `0x4e3372` | `0x51d854` | `6f5002b8` | `705a64be` |
-| variant 2 | `0x4e3385` | `0x51d867` | `766202b8` | `75617fbf` |
-| variant 3 | `0x4e329e` | `0x51d780` | `0e2903b8` | `705a64be` |
-| variant 4 | `0x4e32e4` | `0x51d7c6` | `66585ab8` | `705a64be` |
-| variant 5 | `0x4e338a` | `0x51d86c` | `706f23bf` | `75617fbf` |
+An earlier profile wrote raw ARGB bytes to six serialized snapshot offsets.
+That encoding caused `WeTypeSettings` on 697 to crash. The 697 profile now
+uses the Dart signed variable-length integer representation and has been
+checked in its Settings UI. Build 657 keeps these snapshot values unchanged
+until the 657 runtime and rendered UI are separately validated. See the
+[697 snapshot diagnosis](697-reverse-engineering.md#flutter-aot-snapshot-colors).
 
 In 657 the toolbar accent formerly emitted as a separate `#1AC785` immediate
-triplet is loaded from the object pool. There is therefore no guarded direct
-instruction patch for that triplet; static palette variant 4 is the relevant
-657 patch point.
+triplet is loaded from the object pool. The color patcher keeps the object pool
+unchanged until its serialized structure is understood.
 
 ## Flutter AOT instruction groups
 
@@ -220,7 +214,7 @@ scripts/patch_wetype_657_svg.pl
 scripts/patch_wetype_657_connect_icon.m
 scripts/sign_wetype_657.sh
 scripts/verify_wetype_657.sh
-scripts/install_wetype.sh
+scripts/install_wetype_and_check.sh
 scripts/diagnose_tis.sh
 ```
 

@@ -86,18 +86,15 @@ at `0x76adbb` before jumping to the same initializer.
 
 ## Flutter AOT
 
-### Static palette records
+### Serialized Dart snapshot
 
-The source/target byte patterns are guarded at each offset in both thin slices.
-
-| Record | arm64 offset | x86_64 offset | Source bytes | Target bytes |
-| --- | ---: | ---: | --- | --- |
-| root | `0x4eb60b` | `0x525af8` | `11110fb9c0` | `705a64bec0` |
-| variant 1 | `0x4eb610` | `0x525afd` | `6f5002b8` | `705a64be` |
-| variant 2 | `0x4eb61f` | `0x525b0c` | `766202b8` | `75617fbf` |
-| variant 3 | `0x4eb538` | `0x525a25` | `0e2903b8` | `705a64be` |
-| variant 4 | `0x4eb582` | `0x525a6f` | `66585ab8` | `705a64be` |
-| variant 5 | `0x4eb624` | `0x525b11` | `706f23bf` | `75617fbf` |
+The former six-record map in this region is withdrawn. Do not overwrite these
+bytes with raw ARGB values. The 697 profile's root-only rewrite caused the
+Settings app to crash at startup; see the diagnostic in
+[`697-reverse-engineering.md`](697-reverse-engineering.md#flutter-aot-snapshot-colors).
+The 684 snapshot representation has not been independently decoded, so the
+selected-item background is left untouched until a typed patch is derived and
+the Settings app launch is verified.
 
 ### Instruction groups
 

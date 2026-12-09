@@ -4,12 +4,14 @@ set -euo pipefail
 
 official="${1:-}"
 custom="${2:-}"
+theme="${3:-rosePink}"
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 
 if [[ -z "$official" || -z "$custom" ]]; then
-    echo "usage: $0 OFFICIAL_657_BUNDLE NEW_CUSTOM_BUNDLE" >&2
+    echo "usage: $0 OFFICIAL_657_BUNDLE NEW_CUSTOM_BUNDLE [macBlue|rosePink|wechatGreen]" >&2
     exit 2
 fi
+/usr/bin/perl "$script_dir/theme_query.pl" "$theme" connectIcon >/dev/null
 if [[ "$custom" == "/Library/Input Methods/WeType.app" ]]; then
     echo "refusing to write the installed input method" >&2
     exit 2
@@ -63,25 +65,26 @@ main_x86="$tmp_root/main-x86_64"
 main_universal="$tmp_root/main-universal"
 /usr/bin/lipo -thin arm64 -output "$main_arm" "$main"
 /usr/bin/lipo -thin x86_64 -output "$main_x86" "$main"
-/usr/bin/perl "$script_dir/patch_wetype_657_main.pl" arm64 "$main_arm"
-/usr/bin/perl "$script_dir/patch_wetype_657_main.pl" x86_64 "$main_x86"
+/usr/bin/perl "$script_dir/patch_wetype_657_main.pl" arm64 "$main_arm" "$theme"
+/usr/bin/perl "$script_dir/patch_wetype_657_main.pl" x86_64 "$main_x86" "$theme"
 /usr/bin/lipo -create "$main_arm" "$main_x86" -output "$main_universal"
 /bin/mv "$main_universal" "$main"
 
-/usr/bin/perl "$script_dir/patch_wetype_657_svg.pl" "$assets_root"
+/usr/bin/perl "$script_dir/patch_wetype_657_svg.pl" "$assets_root" "$theme"
 icon_patcher="$tmp_root/patch_wetype_657_connect_icon"
 /usr/bin/clang -fobjc-arc \
     -framework Foundation -framework CoreGraphics -framework ImageIO \
     "$script_dir/patch_wetype_657_connect_icon.m" -o "$icon_patcher"
-"$icon_patcher" "$connect_icon"
+icon_color=$(/usr/bin/perl "$script_dir/theme_query.pl" "$theme" connectIcon)
+"$icon_patcher" "$connect_icon" "$icon_color"
 
 app_arm="$tmp_root/app-arm64"
 app_x86="$tmp_root/app-x86_64"
 app_universal="$tmp_root/app-universal"
 /usr/bin/lipo -thin arm64 -output "$app_arm" "$app_framework"
 /usr/bin/lipo -thin x86_64 -output "$app_x86" "$app_framework"
-/usr/bin/perl "$script_dir/patch_wetype_657_colors.pl" arm64 "$app_arm"
-/usr/bin/perl "$script_dir/patch_wetype_657_colors.pl" x86_64 "$app_x86"
+/usr/bin/perl "$script_dir/patch_wetype_657_colors.pl" arm64 "$app_arm" "$theme"
+/usr/bin/perl "$script_dir/patch_wetype_657_colors.pl" x86_64 "$app_x86" "$theme"
 /usr/bin/lipo "$app_framework" \
     -replace arm64 "$app_arm" \
     -replace x86_64 "$app_x86" \
@@ -89,9 +92,11 @@ app_universal="$tmp_root/app-universal"
 /bin/mv "$app_universal" "$app_framework"
 
 /usr/bin/perl "$script_dir/patch_wetype_657_assets.pl" \
-    "$bundle/Contents/Resources/Assets.car"
+    "$bundle/Contents/Resources/Assets.car" "$theme"
+/usr/bin/plutil -insert KairongTheme -string "$theme" "$bundle/Contents/Info.plist"
+/usr/bin/plutil -insert KairongThemeVersion -integer 1 "$bundle/Contents/Info.plist"
 /usr/bin/sips -g pixelWidth -g pixelHeight -g hasAlpha "$connect_icon" >/dev/null
 
 /bin/mkdir -p "$(dirname "$custom")"
 /bin/mv "$bundle" "$custom"
-echo "Built unsigned WeType 2.2.3 (657) custom bundle: $custom"
+echo "Built unsigned WeType 2.2.3 (657) theme=$theme: $custom"
